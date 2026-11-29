@@ -1,6 +1,7 @@
 package moaon.backend.search.indexing.batch;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import co.elastic.clients.elasticsearch.tasks.GetTasksResponse;
 import moaon.backend.search.ElasticsearchClientConfig;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
@@ -31,6 +32,8 @@ class ElasticBatchClient {
     private static final BulkOptions BULK_OPTIONS_TIMEOUT = BulkOptions.builder()
             .withTimeout(Duration.ofSeconds(90))
             .build();
+    private static final Duration TASK_POLL_INTERVAL = Duration.ofSeconds(10);
+    private static final Duration TASK_MAX_WAIT = Duration.ofHours(1);
 
     private final ElasticsearchOperations ops;
     private final ElasticsearchClient esClient;
@@ -66,12 +69,38 @@ class ElasticBatchClient {
         }
     }
 
+    // forcemerge 소요 시간은 데이터 크기에 비례해 소켓 timeout을 넘길 수 있으므로 task로 제출하고 완료를 폴링한다.
     public void forcemerge(IndexCoordinates indexWrapper) {
+        String indexName = indexWrapper.getIndexName();
         try {
-            esClient.indices().forcemerge(f -> f.index(indexWrapper.getIndexName()).maxNumSegments(1L));
+            String taskId = esClient.indices().forcemerge(f -> f
+                    .index(indexName)
+                    .maxNumSegments(1L)
+                    .waitForCompletion(false)
+            ).task();
+            waitForTask(taskId, indexName);
         } catch (IOException e) {
-            throw new IllegalStateException("forcemerge 실패: " + indexWrapper.getIndexName(), e);
+            throw new IllegalStateException("forcemerge 실패: " + indexName, e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("forcemerge 대기 중 인터럽트: " + indexName, e);
         }
+    }
+
+    private void waitForTask(String taskId, String indexName) throws IOException, InterruptedException {
+        long deadline = System.nanoTime() + TASK_MAX_WAIT.toNanos();
+        while (System.nanoTime() < deadline) {
+            GetTasksResponse response = esClient.tasks().get(g -> g.taskId(taskId));
+            if (response.completed()) {
+                if (response.error() != null) {
+                    throw new IllegalStateException(
+                            "forcemerge 실패: " + indexName + " (" + response.error().reason() + ")");
+                }
+                return;
+            }
+            Thread.sleep(TASK_POLL_INTERVAL.toMillis());
+        }
+        throw new IllegalStateException("forcemerge 대기 시간 초과: " + indexName + " (task: " + taskId + ")");
     }
 
     public void bulkIndex(List<IndexQuery> documentQueries, IndexCoordinates indexWrapper) {

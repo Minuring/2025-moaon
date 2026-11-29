@@ -1,8 +1,9 @@
 package moaon.backend.search.indexing.batch;
 
 import lombok.RequiredArgsConstructor;
+import moaon.backend.search.indexing.IndexTarget;
+import moaon.backend.search.indexing.IndexTargetReader;
 import moaon.backend.search.indexing.outbox.IndexEventRepository;
-import moaon.backend.search.query.ArticleDocument;
 import org.springframework.batch.core.Job;
 import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.core.job.builder.JobBuilder;
@@ -27,6 +28,7 @@ public class ReindexJobConfig {
 
     private final ElasticBatchClient batchClient;
     private final DataSource dataSource;
+    private final IndexTargetReader indexTargetReader;
     private final BatchMetricsListener batchMetricsListener;
     private final IndexEventRepository indexEventRepository;
 
@@ -42,7 +44,7 @@ public class ReindexJobConfig {
                 .build();
 
         var indexArticlesStep = new StepBuilder("indexArticlesStep", jobRepository)
-                .<ArticleDocument, IndexQuery>chunk(chunkSize, transactionManager)
+                .<IndexTarget, IndexQuery>chunk(chunkSize, transactionManager)
                 .reader(articleJdbcPagingReader)
                 .processor(new ArticleItemProcessor())
                 .writer(articleItemWriter)
@@ -82,6 +84,6 @@ public class ReindexJobConfig {
     @Bean
     @StepScope
     public ArticleJdbcPagingReader articleJdbcPagingReader() {
-        return new ArticleJdbcPagingReader(dataSource, chunkSize);
+        return new ArticleJdbcPagingReader(indexTargetReader, chunkSize);
     }
 }

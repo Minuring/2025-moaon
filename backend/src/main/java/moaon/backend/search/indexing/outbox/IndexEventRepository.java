@@ -1,10 +1,8 @@
 package moaon.backend.search.indexing.outbox;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
@@ -30,12 +28,8 @@ public interface IndexEventRepository extends Repository<IndexEvent, Long> {
     void merge(@Param("e") IndexEvent e);
 
     @Modifying
-    @Query("update IndexEvent e set e.processedRevision = GREATEST(e.processedRevision, LEAST(:#{#e.requiredRevision}, e.requiredRevision)) where e.entityId = :#{#e.entityId}")
-    void markAsProcessed(@Param("e") IndexEvent e);
-
-    @Query("SELECT i FROM IndexEvent i WHERE i.processedRevision < i.requiredRevision ORDER BY i.updatedAt ASC")
-    @Transactional(readOnly = true)
-    List<IndexEvent> findDueToProcess(Pageable pageable);
+    @Query("UPDATE IndexEvent e SET e.processedRevision = :revision WHERE e.entityId = :entityId AND e.processedRevision < :revision")
+    void markAsProcessed(@Param("entityId") long entityId, @Param("revision") long revision);
 
     @Modifying
     @Query("UPDATE IndexEvent e SET e.requiredRevision = e.requiredRevision + 1 WHERE e.updatedAt >= :since")

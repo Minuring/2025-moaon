@@ -6,24 +6,20 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import lombok.*;
-import moaon.backend.article.domain.Article;
 import moaon.backend.article.domain.Sector;
 import moaon.backend.article.domain.Topic;
-import moaon.backend.techStack.domain.TechStack;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.elasticsearch.annotations.*;
-import org.springframework.util.CollectionUtils;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
-import static java.util.stream.Collectors.toSet;
-
-@Document(indexName = "articles_idx", aliases = {@Alias(value = "articles", isWriteIndex = true)})
+@Document(
+        indexName = "articles_idx",
+        aliases = {@Alias(value = "articles", isWriteIndex = true)},
+        versionType = Document.VersionType.EXTERNAL_GTE
+)
 @Setting(settingPath = "/elasticsearch/article-settings.json")
 @AllArgsConstructor
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -95,28 +91,6 @@ public class ArticleDocument {
 
     @Field(type = FieldType.Keyword)
     private String url;
-
-    public ArticleDocument(Article article, String content) {
-        this.id = article.getId();
-        this.title = article.getTitle();
-        this.summary = article.getSummary();
-        this.content = content;
-        this.sector = article.getSector();
-        this.topics = new HashSet<>(article.getTopics());
-        this.techStacks = setTechStacks(article.getTechStacks());
-        this.clicks = article.getClicks();
-        this.createdAt = article.getCreatedAt().truncatedTo(ChronoUnit.MILLIS);
-        this.projectId = article.getProject().getId();
-        this.projectTitle = article.getProject().getTitle();
-        this.url = article.getArticleUrl();
-    }
-
-    private Set<String> setTechStacks(List<TechStack> techStacks) {
-        if (CollectionUtils.isEmpty(techStacks)) {
-            return new HashSet<>();
-        }
-        return techStacks.stream().map(TechStack::getName).collect(toSet());
-    }
 
     public JsonNode convertToJson() {
         try {

@@ -1,39 +1,32 @@
 package moaon.backend.search.indexing.outbox;
 
 import moaon.backend.article.domain.Article;
+import moaon.backend.fixture.DatabaseCleanupExtension;
 import moaon.backend.fixture.RepositoryHelper;
+import moaon.backend.search.indexing.IndexTarget;
 import moaon.backend.search.indexing.outbox.IndexEvent.Action;
-import moaon.backend.search.query.ArticleDocument;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Import;
-import org.springframework.core.task.SyncTaskExecutor;
-import org.springframework.scheduling.annotation.AsyncConfigurer;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.io.IOException;
-import java.util.concurrent.Executor;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @Import(RepositoryHelper.class)
+@ExtendWith(DatabaseCleanupExtension.class)
 @SpringBootTest
 class IndexEventWorkerTest {
-
-    // 이게 없으면 doIndexOneAsync 호출이 즉시 리턴되고 실제 처리는 별도 스레드에서 끝나서,
-    // 호출 직후의 verify()가 레이스 컨디션으로 실패한다.
-    @TestConfiguration
-    static class TestConfig implements AsyncConfigurer {
-        @Override
-        public Executor getAsyncExecutor() {
-            return new SyncTaskExecutor();
-        }
-    }
 
     @Autowired
     private IndexEventRepository indexEventRepository;
@@ -48,152 +41,99 @@ class IndexEventWorkerTest {
     private ElasticIndexingClient indexingClient;
 
     @Test
-    @DisplayName("doIndexOneAsync: ES 클러스터가 Red면 처리하지 않는다")
-    void doIndexOneAsyncSkipsWhenClusterRed() throws IOException {
+    @DisplayName("ES가 비정상이면 대상이 있어도 건너뛴다")
+    void skipsWhenClusterUnhealthy() throws IOException {
         // given
-        Article article = repositoryHelper.saveAnyArticle();
-        indexEventRepository.merge(new IndexEvent(article.getId(), Action.INDEXING));
-
-        stubEsClusterHealthy(false);
-
-        // when
-        indexEventWorker.doIndexOneAsync(new IndexRequestedEvent(article.getId()));
-
-        // then
-        verify(indexingClient, never()).upsert(any(ArticleDocument.class));
-    }
-
-    @Test
-    @DisplayName("doIndexOneAsync: 이미 처리된 revision이면 건너뛴다")
-    void doIndexOneAsyncSkipsWhenAlreadyProcessed() throws IOException {
-        // given
-        stubEsClusterHealthy(true);
-
-        Article article = repositoryHelper.saveAnyArticle();
-        indexEventRepository.merge(new IndexEvent(article.getId(), Action.INDEXING));
-        indexEventRepository.markAsProcessed(indexEventRepository.findByEntityId(article.getId()).orElseThrow());
-
-        // when
-        indexEventWorker.doIndexOneAsync(new IndexRequestedEvent(article.getId()));
-
-        // then
-        verify(indexingClient, never()).upsert(any(ArticleDocument.class));
-    }
-
-    @Test
-    @DisplayName("doIndexOneAsync: Article이 존재하면 ES에 upsert하고 markAsProcessed까지 완료한다")
-    void doIndexOneAsyncUpsertsExistingArticle() throws IOException {
-        // given
-        stubEsClusterHealthy(true);
-
+        when(indexingClient.isHealthy()).thenReturn(false);
         Article article = repositoryHelper.saveAnyArticle();
         indexEventRepository.merge(new IndexEvent(article.getId(), Action.INDEXING));
 
         // when
-        indexEventWorker.doIndexOneAsync(new IndexRequestedEvent(article.getId()));
+        indexEventWorker.syncPendingEvents();
 
         // then
-        verify(indexingClient).upsert(any(ArticleDocument.class));
-        assertThat(indexEventRepository.findByEntityId(article.getId()).orElseThrow().isProcessed()).isTrue();
+        verify(indexingClient, never()).sync(anyList());
+        assertThat(isProcessed(article.getId())).isFalse();
     }
 
     @Test
-    @DisplayName("doIndexOneAsync: INDEXING인데 Article이 DB에 없으면 삭제로 폴백한다")
-    void doIndexOneAsyncFallsBackToDeleteWhenArticleMissing() throws IOException {
+    @DisplayName("처리 대상이 없으면 ES를 호출하지 않는다")
+    void doesNothingWhenNoEvents() throws IOException {
         // given
-        stubEsClusterHealthy(true);
-
-        long missingArticleId = 999_999L;
-        indexEventRepository.merge(new IndexEvent(missingArticleId, Action.INDEXING));
+        when(indexingClient.isHealthy()).thenReturn(true);
 
         // when
-        indexEventWorker.doIndexOneAsync(new IndexRequestedEvent(missingArticleId));
+        indexEventWorker.syncPendingEvents();
 
         // then
-        verify(indexingClient).delete(any(Long.class));
-        assertThat(indexEventRepository.findByEntityId(missingArticleId).orElseThrow().isProcessed()).isTrue();
+        verify(indexingClient, never()).sync(anyList());
     }
 
     @Test
-    @DisplayName("doIndexOneAsync: DELETED 액션은 Article 조회 없이 삭제한다")
-    void doIndexOneAsyncDeletesOnDeletedAction() throws IOException {
+    @DisplayName("현재 revision을 버전으로 ES에 보내고, 반영되면 처리 완료로 남긴다")
+    void syncsWithCurrentRevision() throws IOException {
         // given
-        stubEsClusterHealthy(true);
+        syncSucceeds();
+        Article article = repositoryHelper.saveAnyArticle();
+        indexEventRepository.merge(new IndexEvent(article.getId(), Action.INDEXING));
+        indexEventRepository.merge(new IndexEvent(article.getId(), Action.INDEXING));
 
+        // when
+        indexEventWorker.syncPendingEvents();
+
+        // then
+        IndexTarget target = capturedSingleTarget();
+        assertThat(target.revision()).isEqualTo(2);
+        assertThat(target.document().getId()).isEqualTo(article.getId());
+        assertThat(isProcessed(article.getId())).isTrue();
+    }
+
+    @Test
+    @DisplayName("DELETED 이벤트는 삭제 대상으로 보낸다")
+    void sendsDeleteForDeletedEvent() throws IOException {
+        // given
+        syncSucceeds();
         Article article = repositoryHelper.saveAnyArticle();
         indexEventRepository.merge(new IndexEvent(article.getId(), Action.DELETED));
 
         // when
-        indexEventWorker.doIndexOneAsync(new IndexRequestedEvent(article.getId()));
+        indexEventWorker.syncPendingEvents();
 
         // then
-        verify(indexingClient).delete(any(Long.class));
-        assertThat(indexEventRepository.findByEntityId(article.getId()).orElseThrow().isProcessed()).isTrue();
+        assertThat(capturedSingleTarget().isDelete()).isTrue();
+        assertThat(isProcessed(article.getId())).isTrue();
     }
 
     @Test
-    @DisplayName("doIndexOneAsync: ES 호출이 실패하면 markAsProcessed를 호출하지 않는다")
-    void doIndexOneAsyncKeepsUnprocessedOnEsFailure() throws IOException {
+    @DisplayName("반영되지 않은 대상은 처리 완료로 남기지 않아 다음 회차에 다시 처리된다")
+    void keepsUnsyncedTargetsPending() throws IOException {
         // given
-        stubEsClusterHealthy(true);
-
-        Article article = repositoryHelper.saveAnyArticle();
-        indexEventRepository.merge(new IndexEvent(article.getId(), Action.INDEXING));
-        doThrow(new IOException("ES down")).when(indexingClient).upsert(any(ArticleDocument.class));
-
-        // when
-        indexEventWorker.doIndexOneAsync(new IndexRequestedEvent(article.getId()));
-
-        // then
-        assertThat(indexEventRepository.findByEntityId(article.getId()).orElseThrow().isProcessed()).isFalse();
-    }
-
-    @Test
-    @DisplayName("doIndexIfRequired: 처리 대상이 없으면 아무것도 하지 않는다")
-    void doIndexIfRequiredDoesNothingWhenNoEvents() throws IOException {
-        stubEsClusterHealthy(true);
-
-        indexEventWorker.doIndexIfRequired();
-
-        verify(indexingClient, never()).upsert(any(ArticleDocument.class));
-        verify(indexingClient, never()).delete(any(Long.class));
-    }
-
-    @Test
-    @DisplayName("doIndexIfRequired: ES가 비정상이면 대상이 있어도 건너뛴다")
-    void doIndexIfRequiredSkipsWhenClusterUnhealthy() throws IOException {
-        // given
-        Article article = repositoryHelper.saveAnyArticle();
-        indexEventRepository.merge(new IndexEvent(article.getId(), Action.INDEXING));
-
-        stubEsClusterHealthy(false);
-
-        // when
-        indexEventWorker.doIndexIfRequired();
-
-        // then
-        verify(indexingClient, never()).upsert(any(ArticleDocument.class));
-        assertThat(indexEventRepository.findByEntityId(article.getId()).orElseThrow().isProcessed()).isFalse();
-    }
-
-    @Test
-    @DisplayName("doIndexIfRequired: 대상 이벤트를 색인하고 처리 완료로 남긴다")
-    void doIndexIfRequiredProcessesDueEvents() throws IOException {
-        // given
-        stubEsClusterHealthy(true);
-
+        when(indexingClient.isHealthy()).thenReturn(true);
+        when(indexingClient.sync(anyList())).thenReturn(List.of());
         Article article = repositoryHelper.saveAnyArticle();
         indexEventRepository.merge(new IndexEvent(article.getId(), Action.INDEXING));
 
         // when
-        indexEventWorker.doIndexIfRequired();
+        indexEventWorker.syncPendingEvents();
 
         // then
-        verify(indexingClient).upsert(any(ArticleDocument.class));
-        assertThat(indexEventRepository.findByEntityId(article.getId()).orElseThrow().isProcessed()).isTrue();
+        assertThat(isProcessed(article.getId())).isFalse();
     }
 
-    private void stubEsClusterHealthy(boolean healthy) {
-        when(indexingClient.isHealthy()).thenReturn(healthy);
+    private void syncSucceeds() throws IOException {
+        when(indexingClient.isHealthy()).thenReturn(true);
+        when(indexingClient.sync(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    @SuppressWarnings("unchecked")
+    private IndexTarget capturedSingleTarget() throws IOException {
+        ArgumentCaptor<List<IndexTarget>> captor = ArgumentCaptor.forClass(List.class);
+        verify(indexingClient).sync(captor.capture());
+        assertThat(captor.getValue()).hasSize(1);
+        return captor.getValue().getFirst();
+    }
+
+    private boolean isProcessed(Long articleId) {
+        return indexEventRepository.findByEntityId(articleId).orElseThrow().isProcessed();
     }
 }

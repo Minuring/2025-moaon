@@ -22,10 +22,10 @@ public class IndexEvent {
     private Action action;
 
     @Column(nullable = false)
-    private int requiredRevision;
+    private long requiredRevision;
 
     @Column(nullable = false)
-    private int processedRevision;
+    private long processedRevision;
 
     @Column(nullable = false)
     @Builder.Default
