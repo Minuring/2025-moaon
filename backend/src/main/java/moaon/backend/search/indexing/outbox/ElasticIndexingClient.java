@@ -16,7 +16,9 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -35,6 +37,7 @@ class ElasticIndexingClient {
 
     private final ElasticsearchClient bulkClient;
     private final ElasticsearchClient healthCheckClient;
+    private final Map<Long, Long> reportedFailures = new HashMap<>(); // 중복 로깅 방지
     @Getter
     private volatile boolean healthy = true;
 
@@ -54,18 +57,32 @@ class ElasticIndexingClient {
 
         List<IndexTarget> synced = new ArrayList<>();
         for (int i = 0; i < targets.size(); i++) {
+            IndexTarget target = targets.get(i);
             BulkResponseItem item = response.items().get(i);
             if (item.error() == null || item.status() == VERSION_CONFLICT) {
-                synced.add(targets.get(i));
+                synced.add(target);
+                if (!reportedFailures.isEmpty()) {
+                    reportedFailures.remove(target.entityId());
+                }
             } else if (isPermanentFailure(item.status())) {
-                log.error("색인 영구 실패. entityId={}, status={}, reason={}",
-                        targets.get(i).entityId(), item.status(), item.error().reason());
+                logPermanentFailure(target, item);
             } else {
                 log.warn("색인 실패(재시도). entityId={}, status={}, reason={}",
                         targets.get(i).entityId(), item.status(), item.error().reason());
             }
         }
         return synced;
+    }
+
+    /**
+     * 처음 한 번 / 새 revision에서 다시 실패 / 애플리케이션 재시작 시 로깅
+     */
+    private void logPermanentFailure(IndexTarget target, BulkResponseItem item) {
+        Long previousRevision = reportedFailures.put(target.entityId(), target.revision());
+        if (previousRevision == null || previousRevision != target.revision()) {
+            log.error("색인 영구 실패. entityId={}, revision={}, status={}, reason={}",
+                    target.entityId(), target.revision(), item.status(), item.error().reason());
+        }
     }
 
     /**
