@@ -95,13 +95,19 @@ class ElasticIndexingClient {
     @Scheduled(fixedDelay = HEALTH_CHECK_INTERVAL_SECONDS, timeUnit = TimeUnit.SECONDS)
     public void refreshHealthStatus() {
         boolean prev = healthy;
+        String reason;
         try {
-            healthy = HealthStatus.Red != healthCheckClient.cluster().health().status();
-        } catch (IOException ignore) {
+            HealthStatus status = healthCheckClient.cluster().health().status();
+            healthy = HealthStatus.Red != status;
+            reason = "status=" + status;
+        } catch (IOException e) {
             healthy = false;
+            reason = e.getMessage();
         }
-        if (prev != healthy) {
-            log.info("Elasticsearch healthy : {}로 변경됨", healthy);
+        if (prev && !healthy) {
+            log.error("Elasticsearch unhealthy로 변경되어 색인 반영 중단. {}", reason);
+        } else if (!prev && healthy) {
+            log.info("Elasticsearch healthy로 복구되어 색인 반영 재개. {}", reason);
         }
     }
 }
