@@ -31,6 +31,7 @@ class ElasticIndexingClient {
     private static final String INDEX_NAME = "articles";
     private static final int HEALTH_CHECK_INTERVAL_SECONDS = 5;
     private static final int VERSION_CONFLICT = 409;
+    private static final int TOO_MANY_REQUESTS = 429;
 
     private final ElasticsearchClient bulkClient;
     private final ElasticsearchClient healthCheckClient;
@@ -56,12 +57,22 @@ class ElasticIndexingClient {
             BulkResponseItem item = response.items().get(i);
             if (item.error() == null || item.status() == VERSION_CONFLICT) {
                 synced.add(targets.get(i));
+            } else if (isPermanentFailure(item.status())) {
+                log.error("색인 영구 실패. entityId={}, status={}, reason={}",
+                        targets.get(i).entityId(), item.status(), item.error().reason());
             } else {
-                log.warn("색인 실패. entityId={}, status={}, reason={}",
+                log.warn("색인 실패(재시도). entityId={}, status={}, reason={}",
                         targets.get(i).entityId(), item.status(), item.error().reason());
             }
         }
         return synced;
+    }
+
+    /**
+     * 4xx는 문서·요청 자체의 문제라 재시도해도 같은 결과가 나온다. 단 429(큐 포화, 디스크 flood-stage 차단)는 클러스터가 회복되면 풀리는 일시적 실패라 제외한다.
+     */
+    private boolean isPermanentFailure(int status) {
+        return status >= 400 && status < 500 && status != TOO_MANY_REQUESTS;
     }
 
     private BulkOperation toOperation(IndexTarget target) {
