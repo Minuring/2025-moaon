@@ -53,9 +53,14 @@ public class GlobalExceptionHandler {
         );
     }
 
+    /**
+     * 없는 경로 요청은 Accept가 JSON을 허용하지 않는 경우(favicon, 봇 등)가 많아, 본문을 쓰면
+     * HttpMediaTypeNotAcceptableException이 난다. 본문 없이 상태만 응답한다.
+     */
     @ExceptionHandler(NoResourceFoundException.class)
-    public ResponseEntity<ErrorResponse> handleNoResourceFoundException(NoResourceFoundException e) {
-        return handleMvcStandardException(ErrorCode.RESOURCE_NOT_FOUND, e);
+    public ResponseEntity<Void> handleNoResourceFoundException(NoResourceFoundException e) {
+        log.debug("[{}] {}", ErrorCode.RESOURCE_NOT_FOUND.name(), e.getMessage());
+        return ResponseEntity.status(ErrorCode.RESOURCE_NOT_FOUND.getHttpStatus()).build();
     }
 
     @ExceptionHandler(HandlerMethodValidationException.class)
