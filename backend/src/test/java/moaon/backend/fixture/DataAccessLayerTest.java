@@ -1,6 +1,5 @@
 package moaon.backend.fixture;
 
-import moaon.backend.global.config.QueryDslConfig;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
@@ -15,7 +14,7 @@ import java.lang.annotation.Target;
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @DataJpaTest
-@Import({QueryDslConfig.class, DataAccessLayerTest.DataAccessLayerTestConfig.class, RepositoryHelper.class})
+@Import({DataAccessLayerTest.DataAccessLayerTestConfig.class, RepositoryHelper.class})
 public @interface DataAccessLayerTest {
 
     @ComponentScan(

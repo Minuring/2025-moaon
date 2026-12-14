@@ -7,7 +7,6 @@ import io.restassured.RestAssured;
 import moaon.backend.api.BaseApiTest;
 import moaon.backend.fixture.Fixtures;
 import moaon.backend.fixture.RepositoryHelper;
-import moaon.backend.global.config.QueryDslConfig;
 import moaon.backend.member.Member;
 import moaon.backend.member.dto.LoginStatusResponse;
 import moaon.backend.member.service.JwtTokenService;
@@ -16,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 
-@Import({RepositoryHelper.class, QueryDslConfig.class})
+@Import(RepositoryHelper.class)
 public class MemberApiTest extends BaseApiTest {
 
     @Autowired

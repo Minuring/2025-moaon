@@ -1,13 +1,13 @@
-package moaon.backend.article.repository.query;
+package moaon.backend.global.sql;
 
 import org.mockito.ArgumentMatcher;
 
-final class StatementMatchers {
+public final class StatementMatchers {
 
     private StatementMatchers() {
     }
 
-    static ArgumentMatcher<SqlBuilder.Statement> sqlIs(String expectedSqlBlock) {
+    public static ArgumentMatcher<SqlBuilder.Statement> sqlIs(String expectedSqlBlock) {
         String expectedSql = normalizeWhitespace(expectedSqlBlock);
         return new ArgumentMatcher<>() {
             @Override

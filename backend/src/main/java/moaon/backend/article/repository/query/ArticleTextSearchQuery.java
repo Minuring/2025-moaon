@@ -1,5 +1,6 @@
 package moaon.backend.article.repository.query;
 
+import moaon.backend.global.sql.SqlBuilder;
 import lombok.RequiredArgsConstructor;
 import moaon.backend.article.domain.Article;
 import moaon.backend.article.dto.ArticleQueryCondition;

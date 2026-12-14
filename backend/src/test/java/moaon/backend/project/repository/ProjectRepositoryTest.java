@@ -3,6 +3,7 @@ package moaon.backend.project.repository;
 import moaon.backend.fixture.DataAccessLayerTest;
 import moaon.backend.fixture.Fixtures;
 import moaon.backend.fixture.RepositoryHelper;
+import moaon.backend.global.domain.SearchKeyword;
 import moaon.backend.member.Member;
 import moaon.backend.project.domain.Category;
 import moaon.backend.project.domain.Project;
@@ -18,6 +19,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 
 @DataAccessLayerTest
 class ProjectRepositoryTest {
@@ -42,6 +44,40 @@ class ProjectRepositoryTest {
 
         //then
         assertThat(projects.getCount()).isEqualTo(3);
+    }
+
+    @DisplayName("검색어의 단어를 모두 제목·요약·설명 중 한 곳 이상에 포함한 프로젝트만 조회하고, 그 수를 전체 건수로 돌려준다.")
+    @Test
+    void findWithSearch() {
+        // given
+        Project titleAndDescription = repositoryHelper.save(Fixtures.projectBuilder()
+                .title("스프링 게시판")
+                .summary("요약")
+                .description("트랜잭션 정리")
+                .build());
+        Project summaryOnly = repositoryHelper.save(Fixtures.projectBuilder()
+                .title("제목")
+                .summary("스프링 트랜잭션 실습")
+                .description("설명")
+                .build());
+        repositoryHelper.save(Fixtures.projectBuilder()
+                .title("스프링 게시판")
+                .summary("요약")
+                .description("설명")
+                .build());
+        ProjectQueryCondition condition = ProjectQueryCondition.builder()
+                .search(new SearchKeyword("스프링 트랜잭션"))
+                .limit(20)
+                .build();
+
+        // when
+        Projects projects = projectRepository.findWithSearchConditions(condition);
+
+        // then
+        assertAll(
+                () -> assertThat(projects.getProjects()).containsExactlyInAnyOrder(titleAndDescription, summaryOnly),
+                () -> assertThat(projects.getCount()).isEqualTo(2)
+        );
     }
 
     @DisplayName("카테고리 필터를 이용해 프로젝트를 조회한다.")

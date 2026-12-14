@@ -3,7 +3,6 @@ package moaon.backend.fixture;
 import jakarta.servlet.Filter;
 import moaon.backend.BackendApplication;
 import moaon.backend.global.config.FilterConfig;
-import moaon.backend.global.config.QueryDslConfig;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
@@ -31,7 +30,7 @@ import java.lang.annotation.Target;
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @SpringBootTest(classes = ServiceLayerTest.ServiceLayerTestConfig.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
-@Import({QueryDslConfig.class, RepositoryHelper.class})
+@Import(RepositoryHelper.class)
 @ExtendWith(DatabaseCleanupExtension.class)
 public @interface ServiceLayerTest {
 

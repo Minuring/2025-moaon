@@ -1,4 +1,4 @@
-package moaon.backend.article.repository.query;
+package moaon.backend.global.sql;
 
 import jakarta.persistence.Query;
 
@@ -13,7 +13,7 @@ import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-class SqlBuilder {
+public class SqlBuilder {
 
     private static final Pattern SLOT = Pattern.compile("\\{(\\w+)}");
     private static final Pattern BOUND_PARAMETER = Pattern.compile(":(p\\d+)");
@@ -46,7 +46,7 @@ class SqlBuilder {
         return sql;
     }
 
-    class Statement {
+    public class Statement {
 
         private final String template;
         private final Map<String, String> valueBySlot = new LinkedHashMap<>();

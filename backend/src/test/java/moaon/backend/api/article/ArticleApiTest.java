@@ -16,7 +16,6 @@ import moaon.backend.article.dto.ArticleListResponse;
 import moaon.backend.fixture.FakeArticleSearchResult;
 import moaon.backend.fixture.Fixtures;
 import moaon.backend.fixture.RepositoryHelper;
-import moaon.backend.global.config.QueryDslConfig;
 import moaon.backend.member.Member;
 import moaon.backend.member.service.JwtTokenService;
 import moaon.backend.project.domain.Project;
@@ -35,7 +34,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-@Import({RepositoryHelper.class, QueryDslConfig.class})
+@Import(RepositoryHelper.class)
 public class ArticleApiTest extends BaseApiTest {
 
     @Autowired

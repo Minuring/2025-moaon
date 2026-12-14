@@ -1,5 +1,6 @@
 package moaon.backend.article.repository.query;
 
+import moaon.backend.global.sql.SqlBuilder;
 import jakarta.annotation.Nullable;
 import moaon.backend.article.domain.ArticleCursor;
 import moaon.backend.article.domain.ArticleSortType;

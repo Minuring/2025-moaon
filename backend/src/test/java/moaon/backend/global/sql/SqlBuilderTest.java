@@ -1,4 +1,4 @@
-package moaon.backend.article.repository.query;
+package moaon.backend.global.sql;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

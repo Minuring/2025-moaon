@@ -67,7 +67,11 @@ public class RepositoryHelper {
         Article saved = articleRepository.save(article);
         articleContentRepository.save(new ArticleContent(saved, content));
         techStackRepository.saveAll(article.getTechStacks());
-        save(article.getProject());
+        Project project = article.getProject();
+        boolean projectNotSavedYet = project.getId() == null;
+        if (projectNotSavedYet) {
+            save(project);
+        }
 
         return saved;
     }

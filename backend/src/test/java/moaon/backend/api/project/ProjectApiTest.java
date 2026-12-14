@@ -8,7 +8,6 @@ import moaon.backend.article.domain.Article;
 import moaon.backend.article.domain.Sector;
 import moaon.backend.article.dto.ArticleDto;
 import moaon.backend.fixture.*;
-import moaon.backend.global.config.QueryDslConfig;
 import moaon.backend.member.Member;
 import moaon.backend.member.service.JwtTokenService;
 import moaon.backend.member.service.MemberService;
@@ -30,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.mockito.Mockito.*;
 
-@Import({RepositoryHelper.class, QueryDslConfig.class})
+@Import(RepositoryHelper.class)
 public class ProjectApiTest extends BaseApiTest {
 
     @Autowired

@@ -1,5 +1,6 @@
 package moaon.backend.article.repository.query;
 
+import moaon.backend.global.sql.SqlBuilder;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import lombok.RequiredArgsConstructor;

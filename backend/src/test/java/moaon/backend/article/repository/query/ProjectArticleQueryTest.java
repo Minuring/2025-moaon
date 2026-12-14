@@ -11,7 +11,7 @@ import org.mockito.Mockito;
 
 import java.util.List;
 
-import static moaon.backend.article.repository.query.StatementMatchers.sqlIs;
+import static moaon.backend.global.sql.StatementMatchers.sqlIs;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;

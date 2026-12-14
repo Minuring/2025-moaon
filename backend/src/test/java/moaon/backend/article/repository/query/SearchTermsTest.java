@@ -1,5 +1,6 @@
 package moaon.backend.article.repository.query;
 
+import moaon.backend.global.sql.SqlBuilder;
 import moaon.backend.article.repository.query.ArticleTextSearchQuery.SearchTerms;
 import moaon.backend.global.domain.SearchKeyword;
 import org.junit.jupiter.api.DisplayName;
