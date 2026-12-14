@@ -1,5 +1,6 @@
 package moaon.backend.article.dto;
 
+import jakarta.annotation.Nullable;
 import lombok.Builder;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -11,7 +12,6 @@ import moaon.backend.article.domain.Sector;
 import moaon.backend.article.domain.Topic;
 import moaon.backend.global.domain.SearchKeyword;
 import moaon.backend.techStack.domain.TechStack;
-import org.springframework.util.CollectionUtils;
 
 import java.util.List;
 
@@ -37,8 +37,8 @@ public final class ArticleQueryCondition {
         }
         this.search = search;
         this.sector = sector;
-        this.topics = topics;
-        this.techStacks = techStacks;
+        this.topics = distinct(topics);
+        this.techStacks = distinct(techStacks);
         this.sortType = sortType;
         this.limit = limit;
         this.cursor = cursor;
@@ -53,14 +53,41 @@ public final class ArticleQueryCondition {
     }
 
     public boolean hasTopics() {
-        return !CollectionUtils.isEmpty(topics);
+        return !topics.isEmpty();
     }
 
     public boolean hasTechStacks() {
-        return !CollectionUtils.isEmpty(techStacks);
+        return !techStacks.isEmpty();
     }
 
     public boolean hasCursor() {
         return cursor != null;
+    }
+
+    public int limitPlusOne() {
+        return limit + 1;
+    }
+
+    public boolean isSortedByRelevance() {
+        return sortType == ArticleSortType.RELEVANCE;
+    }
+
+    public boolean hasFilter() {
+        return hasSector() || hasTopics() || hasTechStacks();
+    }
+
+    public List<Long> techStackIds() {
+        return techStacks.stream()
+                .map(TechStack::getId)
+                .toList();
+    }
+
+    private static <T> List<T> distinct(@Nullable List<T> values) {
+        if (values == null) {
+            return List.of();
+        }
+        return values.stream()
+                .distinct()
+                .toList();
     }
 }

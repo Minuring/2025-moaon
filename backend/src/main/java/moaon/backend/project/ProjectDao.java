@@ -2,7 +2,9 @@ package moaon.backend.project;
 
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.dsl.BooleanExpression;
+import com.querydsl.core.types.dsl.DateTimeExpression;
 import com.querydsl.core.types.dsl.Expressions;
+import com.querydsl.core.types.dsl.NumberExpression;
 import com.querydsl.core.types.dsl.SimpleExpression;
 import com.querydsl.core.types.dsl.Wildcard;
 import com.querydsl.jpa.impl.JPAQueryFactory;
@@ -180,43 +182,32 @@ public class ProjectDao {
         if (cursor == null) {
             return null;
         }
+        Long lastId = cursor.getLastId();
+        return switch (sortType) {
+            case CREATED_AT -> after(project.createdAt, (LocalDateTime) cursor.getSortValue(), lastId);
+            case VIEWS -> after(project.views, (Integer) cursor.getSortValue(), lastId);
+            case ARTICLE_COUNT -> after(project.articles.size(), (Integer) cursor.getSortValue(), lastId);
+            case null, default -> after(project.lovedMembers.size(), (Integer) cursor.getSortValue(), lastId);
+        };
+    }
 
-        if (sortType == ProjectSortType.CREATED_AT) {
-            LocalDateTime sortValue = (LocalDateTime) cursor.getSortValue();
-            return project.createdAt.lt(sortValue)
-                    .or(project.createdAt.eq(sortValue).and(project.id.lt(cursor.getLastId())));
-        }
+    private BooleanExpression after(DateTimeExpression<LocalDateTime> sortColumn, LocalDateTime sortValue, Long lastId) {
+        return sortColumn.lt(sortValue)
+                .or(sortColumn.eq(sortValue).and(project.id.lt(lastId)));
+    }
 
-        if (sortType == ProjectSortType.VIEWS) {
-            Integer sortValue = (Integer) cursor.getSortValue();
-            return project.views.lt(sortValue)
-                    .or(project.views.eq(sortValue).and(project.id.lt(cursor.getLastId())));
-        }
-
-        if (sortType == ProjectSortType.ARTICLE_COUNT) {
-            Integer sortValue = (Integer) cursor.getSortValue();
-            return project.articles.size().lt(sortValue)
-                    .or(project.articles.size().eq(sortValue).and(project.id.lt(cursor.getLastId())));
-        }
-
-        Integer sortValue = (Integer) cursor.getSortValue();
-        return project.lovedMembers.size().lt(sortValue)
-                .or(project.lovedMembers.size().eq(sortValue).and(project.id.lt(cursor.getLastId())));
+    private BooleanExpression after(NumberExpression<Integer> sortColumn, Integer sortValue, Long lastId) {
+        return sortColumn.lt(sortValue)
+                .or(sortColumn.eq(sortValue).and(project.id.lt(lastId)));
     }
 
     private OrderSpecifier<?>[] toOrderBy(ProjectSortType sortBy) {
-        if (sortBy == ProjectSortType.CREATED_AT) {
-            return new OrderSpecifier<?>[]{project.createdAt.desc(), project.id.desc()};
-        }
-
-        if (sortBy == ProjectSortType.VIEWS) {
-            return new OrderSpecifier<?>[]{project.views.desc(), project.id.desc()};
-        }
-
-        if (sortBy == ProjectSortType.ARTICLE_COUNT) {
-            return new OrderSpecifier<?>[]{project.articles.size().desc(), project.id.desc()};
-        }
-
-        return new OrderSpecifier<?>[]{project.lovedMembers.size().desc(), project.id.desc()};
+        OrderSpecifier<?> sortOrder = switch (sortBy) {
+            case CREATED_AT -> project.createdAt.desc();
+            case VIEWS -> project.views.desc();
+            case ARTICLE_COUNT -> project.articles.size().desc();
+            case null, default -> project.lovedMembers.size().desc();
+        };
+        return new OrderSpecifier<?>[]{sortOrder, project.id.desc()};
     }
 }

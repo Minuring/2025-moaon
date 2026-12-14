@@ -9,6 +9,7 @@ import moaon.backend.article.domain.Sector;
 import moaon.backend.article.draft.ArticleDraft;
 import moaon.backend.article.draft.ArticleDraftRepository;
 import moaon.backend.article.dto.ArticleCreateParams;
+import moaon.backend.article.dto.ArticleDto;
 import moaon.backend.article.dto.ArticleListResponse;
 import moaon.backend.article.dto.ArticleQueryCondition;
 import moaon.backend.article.repository.ArticleContentRepository;
@@ -52,7 +53,7 @@ public class ArticleService {
     // 클래스 레벨 @Transactional을 타지 않으므로, TransactionTemplate으로 직접 트랜잭션을 연다.
     private ArticleListResponse getPagedArticlesFromDB(ArticleQueryCondition queryCondition, Exception e) {
         return transactionTemplate.execute(status -> {
-            ArticleSearchResult result = articleRepository.search(queryCondition, null);
+            ArticleSearchResult result = articleRepository.search(queryCondition);
             return ArticleListResponse.from(result);
         });
     }
@@ -70,9 +71,9 @@ public class ArticleService {
         return transactionTemplate.execute(status -> {
             Project project = projectRepository.findById(id)
                     .orElseThrow(() -> new CustomException(ErrorCode.PROJECT_NOT_FOUND));
-            ArticleSearchResult filteredArticles = articleRepository.search(condition.toArticleCondition(), project.getId());
+            List<ArticleDto> filteredArticles = articleRepository.findInProject(project.getId(), condition.toArticleCondition());
             Map<Sector, Long> articleCountBySector = project.countArticlesGroupBySector();
-            return ProjectArticleResponse.of(filteredArticles.articles(), articleCountBySector);
+            return ProjectArticleResponse.of(filteredArticles, articleCountBySector);
         });
     }
 

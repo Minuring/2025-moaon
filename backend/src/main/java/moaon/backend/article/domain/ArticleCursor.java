@@ -30,6 +30,23 @@ public class ArticleCursor {
         this.lastId = Parsers.parseLong(split[1]);
     }
 
+    public static ArticleCursor of(Article article, ArticleSortType sortType) {
+        Object sortValue = switch (sortType) {
+            case CLICKS -> article.getClicks();
+            case RELEVANCE -> article.getScore();
+            case null, default -> article.getCreatedAt();
+        };
+        return new ArticleCursor(sortValue, article.getId());
+    }
+
+    public Object getSortValue(ArticleSortType sortType) {
+        return switch (sortType) {
+            case CLICKS -> getSortValueAsInt();
+            case RELEVANCE -> getSortValueAsDouble();
+            case null, default -> getSortValueAsLocalDateTime();
+        };
+    }
+
     public <T> T getSortValueAs(Function<Object, T> mapper) {
         return mapper.apply(sortValue);
     }

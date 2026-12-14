@@ -43,6 +43,12 @@ public record ArticleDto(
         );
     }
 
+    public static List<ArticleDto> convert(List<Article> articles) {
+        return articles.stream()
+                .map(ArticleDto::from)
+                .toList();
+    }
+
     public static ArticleDto from(ArticleDocument document) {
         return ArticleDto.from(
                 document,

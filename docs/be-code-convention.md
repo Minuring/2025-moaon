@@ -102,6 +102,15 @@ public class Project {
 - **객체 설계 우선**, 그에 맞춰 DB 설계(JPA가 DB 생성) 진행
 - DB 설계에 맞춰 엔티티를 만드는 방식이 아니라, **도메인 중심으로 객체를 먼저 설계**
 
+### 의존성 주입
+
+- 협력 객체는 `new` 대신 빈 등록 + 생성자 주입. repository 계층 빈은 `@Repository` (`@DataAccessLayerTest`가 `@Repository`만 스캔)
+
+### 시그니처
+
+- 호출자가 미리 계산한 값을 파라미터로 받지 않는다. 필요한 계산은 객체 안에서 하고 결과는 반환 타입에 담는다
+  - 예: `find(c, matchedCount)` ✗ → `ArticleSearchResult find(c)` ✓
+
 ## 🧪 테스트
 
 ### 계층별 테스트 전략
@@ -114,6 +123,17 @@ public class Project {
 
 - **단순 로직**: 서비스 테스트 혹은 레포지터리 테스트 생략 가능
 - **테스트 DB**: H2 사용
+
+### 테스트 작성 규칙
+
+중복이 생겨도 테스트 하나만 읽고 바로 이해되는 것이 우선이다.
+
+- `// given`, `// when`, `// then`으로 구분. 준비가 없으면 given 생략, 호출이 assert 안에만 있으면 `// when - then`. 가능하면 when에서 결과를 변수로 받는다
+- 한 테스트에 한 사실. `assertThat` 2개 이상은 `assertAll` (`verify`는 밖)
+- `@DisplayName`은 사실만, 구체적인 기준값으로 ("적은/많이" ✗, "5만 건 이하" ✓). 검증하지 않는 해석·이유는 넣지 않는다
+- then에 나오는 값은 given에 리터럴로 드러낸다. 상수·`@BeforeEach` stub·헬퍼로 숨기지 않고, 기본값(limit 20)·mock 기본 반환값에 기대는 전제도 명시한다
+- 기대값은 결과물 그대로: 바인딩 SQL은 `LIKE '%spring%'`처럼 값이 들어간 SQL로, 여러 줄은 `"""` 텍스트 블록으로 (`+` 연결 ✗)
+- 협력 객체는 mock + `verify(mock).method(argThat(...))`. 실패 시 expected/actual이 비교되게 matcher와 인자에 `toString()`을 둔다
 
 ## 🎀 코드 스타일 및 컨벤션
 

@@ -17,10 +17,13 @@ class ArticleCursorTest {
     @DisplayName("sortValue와 lastId값으로 커서를 만든다.")
     @Test
     void constructWithValues() {
+        // given
         LocalDateTime localDateTime = LocalDateTime.now();
 
+        // when
         ArticleCursor cursor = new ArticleCursor(localDateTime, 1L);
 
+        // then
         assertAll(
                 () -> assertThat(cursor.getSortValue()).isEqualTo(localDateTime),
                 () -> assertThat(cursor.getLastId()).isEqualTo(1L)
@@ -30,10 +33,13 @@ class ArticleCursorTest {
     @DisplayName("문자열을 읽어 커서를 만든다.")
     @Test
     void constructWithRawString() {
+        // given
         String rawString = "2025-09-25T04:35:00.764_35867";
 
+        // when
         ArticleCursor cursor = new ArticleCursor(rawString);
 
+        // then
         assertAll(
                 () -> assertThat(cursor.getSortValue()).isEqualTo("2025-09-25T04:35:00.764"),
                 () -> assertThat(cursor.getLastId()).isEqualTo(35867L)
@@ -53,71 +59,108 @@ class ArticleCursorTest {
     @DisplayName("커서를 문자열로 직렬화하면 sortValue_lastId 형식이 된다.")
     @Test
     void asString() {
+        // given
         ArticleCursor cursor = new ArticleCursor(1.23, 1L);
+
+        // when - then
         assertThat(cursor.toString()).isEqualTo("1.23_1");
     }
 
     @DisplayName("커서의 값을 얻는다.")
     @Test
     void getSortValue() {
+        // given
         ArticleCursor cursor = new ArticleCursor(1.23, 1L);
+
+        // when - then
         assertThat(cursor.getSortValue()).isEqualTo(1.23);
     }
 
     @DisplayName("커서의 대상 ID를 얻는다.")
     @Test
     void getLastId() {
+        // given
         ArticleCursor cursor = new ArticleCursor(1.23, 1L);
+
+        // when - then
         assertThat(cursor.getLastId()).isEqualTo(1L);
     }
 
     @DisplayName("Mapper를 전달 해 매핑된 sortValue를 얻는다.")
     @Test
     void getSortValueAs() {
+        // given
         ArticleCursor cursor = new ArticleCursor("디귿", 1L);
 
+        // when
         Character firstCharacter = cursor.getSortValueAs(sortValue -> sortValue.toString().charAt(0));
+
+        // then
         assertThat(firstCharacter).isEqualTo('디');
     }
 
     @DisplayName("LocalDateTime 형태로 sortValue를 얻는다.")
     @Test
     void getSortValueAsLocalDateTime() {
+        // given
         LocalDateTime dateTime = LocalDateTime.now();
         ArticleCursor cursor = new ArticleCursor(dateTime, 1L);
 
+        // when
         LocalDateTime sortValue = cursor.getSortValueAsLocalDateTime();
 
+        // then
         assertThat(sortValue).isEqualTo(dateTime);
     }
 
     @DisplayName("Integer 형태로 sortValue를 얻는다.")
     @Test
     void getSortValueAsInt() {
+        // given
         ArticleCursor cursor = new ArticleCursor(123, 1L);
 
+        // when
         int sortValue = cursor.getSortValueAsInt();
 
+        // then
         assertThat(sortValue).isEqualTo(123);
     }
 
     @DisplayName("Double 형태로 sortValue를 얻는다.")
     @Test
     void getSortValueAsDouble() {
+        // given
         ArticleCursor cursor = new ArticleCursor(0.1, 1L);
 
+        // when
         double sortValue = cursor.getSortValueAsDouble();
 
+        // then
         assertThat(sortValue).isEqualTo(0.1);
     }
 
     @DisplayName("Long 형태로 sortValue를 얻는다.")
     @Test
     void getSortValueAsLong() {
+        // given
         ArticleCursor cursor = new ArticleCursor(12345L, 1L);
 
+        // when
         long sortValue = cursor.getSortValueAsLong();
 
+        // then
         assertThat(sortValue).isEqualTo(12345L);
+    }
+
+    @DisplayName("정렬 기준의 값 타입으로 sortValue를 읽는다.")
+    @Test
+    void getSortValueBySortType() {
+        // when - then
+        assertAll(
+                () -> assertThat(new ArticleCursor("2025-09-25T04:35:00.764_1").getSortValue(ArticleSortType.CREATED_AT))
+                        .isEqualTo(LocalDateTime.of(2025, 9, 25, 4, 35, 0, 764_000_000)),
+                () -> assertThat(new ArticleCursor("123_1").getSortValue(ArticleSortType.CLICKS)).isEqualTo(123),
+                () -> assertThat(new ArticleCursor("1.5_1").getSortValue(ArticleSortType.RELEVANCE)).isEqualTo(1.5)
+        );
     }
 }

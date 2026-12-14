@@ -89,7 +89,7 @@ class ArticleServiceCircuitBreakerTest {
         // then
         InOrder inOrder = inOrder(elasticSearchService, articleRepository);
         inOrder.verify(elasticSearchService).search(queryCondition);
-        inOrder.verify(articleRepository).search(queryCondition, null);
+        inOrder.verify(articleRepository).search(queryCondition);
     }
 
     @Test
@@ -122,7 +122,7 @@ class ArticleServiceCircuitBreakerTest {
 
         // then
         verify(elasticSearchService, never()).search(queryCondition);
-        verify(articleRepository, times(10)).search(queryCondition, null);
+        verify(articleRepository, times(10)).search(queryCondition);
     }
 
     @Test

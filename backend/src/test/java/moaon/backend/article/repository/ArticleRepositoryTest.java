@@ -3,6 +3,7 @@ package moaon.backend.article.repository;
 import moaon.backend.article.domain.Article;
 import moaon.backend.article.domain.ArticleSortType;
 import moaon.backend.article.domain.Sector;
+import moaon.backend.article.domain.Topic;
 import moaon.backend.article.dto.ArticleDto;
 import moaon.backend.article.dto.ArticleQueryCondition;
 import moaon.backend.fixture.DataAccessLayerTest;
@@ -80,8 +81,45 @@ class ArticleRepositoryTest {
     }
 
     @Test
-    @DisplayName("projectId로 필터링한다 (프로젝트 상세 목록 폴백)")
-    void search_filtersByProjectId() {
+    @DisplayName("sector, topic, techStack을 함께 걸면 모든 조건을 만족하는 아티클만 조회하고 센다")
+    void search_filtersAndCountsByCombinedFilters() {
+        // given
+        TechStack ts1 = Fixtures.anyTechStack();
+        TechStack ts2 = Fixtures.anyTechStack();
+
+        Article matched = repositoryHelper.saveArticle(b -> b.sector(Sector.BE)
+                .topics(Topic.TROUBLESHOOTING, Topic.ETC)
+                .techStacks(ts1, ts2));
+        repositoryHelper.saveArticle(b -> b.sector(Sector.FE)
+                .topics(Topic.TROUBLESHOOTING, Topic.ETC)
+                .techStacks(ts1, ts2));
+        repositoryHelper.saveArticle(b -> b.sector(Sector.BE)
+                .topics(Topic.TROUBLESHOOTING)
+                .techStacks(ts1, ts2));
+        repositoryHelper.saveArticle(b -> b.sector(Sector.BE)
+                .topics(Topic.TROUBLESHOOTING, Topic.ETC)
+                .techStacks(ts1));
+
+        // when
+        ArticleQueryCondition condition = ArticleQueryCondition.builder()
+                .sector(Sector.BE)
+                .topics(List.of(Topic.TROUBLESHOOTING, Topic.ETC))
+                .techStacks(List.of(ts1, ts2))
+                .build();
+        ArticleSearchResult result = articleRepository.search(condition);
+
+        // then
+        assertAll(
+                () -> assertThat(result.articles())
+                        .extracting(ArticleDto::id)
+                        .containsExactly(matched.getId()),
+                () -> assertThat(result.totalCount()).isEqualTo(1)
+        );
+    }
+
+    @Test
+    @DisplayName("프로젝트 상세 목록은 해당 프로젝트의 아티클만 조회한다")
+    void findInProject() {
         // given
         Project targetProject = repositoryHelper.saveAnyProject();
         Project otherProject = repositoryHelper.saveAnyProject();
@@ -90,10 +128,10 @@ class ArticleRepositoryTest {
         Article otherArticle = repositoryHelper.save(Fixtures.articleBuilder().project(otherProject).build());
 
         // when
-        ArticleSearchResult result = articleRepository.search(new ArticleQueryCondition(), targetProject.getId());
+        List<ArticleDto> result = articleRepository.findInProject(targetProject.getId(), new ArticleQueryCondition());
 
         // then
-        assertThat(result.articles())
+        assertThat(result)
                 .extracting(ArticleDto::id)
                 .containsExactly(targetArticle.getId());
     }
