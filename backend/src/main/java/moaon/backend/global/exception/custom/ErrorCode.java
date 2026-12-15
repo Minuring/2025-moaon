@@ -47,6 +47,9 @@ public enum ErrorCode {
     CONTENT_FINDER_NOT_FOUND("CONTENT-001", "등록할 수 없는 URL 입니다.", HttpStatus.BAD_REQUEST),
 
     TECHSTACK_NOT_FOUND("TECHSTACK-001", "테크스택을 찾을 수 없습니다.", HttpStatus.NOT_FOUND),
+    TECHSTACK_ALIAS_DUPLICATED("TECHSTACK-002", "이미 다른 기술의 별칭이거나 대표 기술 이름입니다.", HttpStatus.CONFLICT),
+    TECHSTACK_ALIAS_SELF("TECHSTACK-003", "같은 기술 자신을 별칭으로 묶을 수 없습니다.", HttpStatus.BAD_REQUEST),
+    TECHSTACK_ALIAS_NOT_REGISTERED("TECHSTACK-004", "등록 이력에 있는 기술만 별칭으로 묶을 수 있습니다.", HttpStatus.BAD_REQUEST),
 
     CATEGORY_NOT_FOUND("CATEGORY-001", "카테고리를 찾을 수 없습니다.", HttpStatus.NOT_FOUND),
 

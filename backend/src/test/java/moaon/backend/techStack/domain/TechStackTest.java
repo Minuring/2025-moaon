@@ -2,6 +2,7 @@ package moaon.backend.techStack.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,5 +36,31 @@ class TechStackTest {
     @Test
     void normalize_singleWord() {
         assertThat(TechStack.normalize("Java")).isEqualTo("java");
+    }
+
+    @DisplayName("normalize: 구분 기호로만 된 이름(-)은 예외 없이 빈 이름이 된다")
+    @Test
+    void normalize_separatorsOnly() {
+        assertThat(TechStack.normalize("-")).isEmpty();
+    }
+
+    @DisplayName("forRegistration: 점이 든 이름(Next.js)은 점을 빼고 nextjs로 만든다")
+    @Test
+    void forRegistration_removesDots() {
+        assertThat(TechStack.forRegistration("Next.js").getName()).isEqualTo("nextjs");
+    }
+
+    @DisplayName("forRegistration: 공백으로 구분된 이름(Spring Batch)은 camelCase(springBatch)로 만든다")
+    @Test
+    void forRegistration_withSpaces() {
+        assertThat(TechStack.forRegistration("Spring Batch").getName()).isEqualTo("springBatch");
+    }
+
+    @DisplayName("matchKey: 대소문자·공백·점·밑줄·하이픈만 다른 이름(Spring Boot, spring_boot, Spring-Boot, spring.boot)은 같은 키(springboot)가 된다")
+    @Test
+    void matchKey_ignoresCaseAndSymbols() {
+        assertThat(List.of("Spring Boot", "spring_boot", "Spring-Boot", "spring.boot"))
+                .extracting(TechStack::matchKey)
+                .containsOnly("springboot");
     }
 }

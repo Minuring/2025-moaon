@@ -3,13 +3,32 @@ import {
   ARTICLE_SECTOR_ENTRY,
   type ArticleSectorKey,
 } from "@domains/filter/articleSector";
-import type { AllTopicKey } from "@domains/filter/articleTopic";
-import type { TechStackKey } from "@domains/filter/techStack";
+import { ALL_TOPICS, type AllTopicKey } from "@domains/filter/articleTopic";
+import {
+  TECH_STACK_ICON_MAP,
+  type TechStackKey,
+} from "@domains/filter/techStack";
 import {
   getTechStackBySector,
   getTopicsBySector,
 } from "@domains/utils/sectorHandlers";
-import SelectionInputFormField from "../SelectionInputFormField/SelectionInputFormField";
+import SelectionInputFormField, {
+  type EntryTuple,
+  type EntryValue,
+} from "../SelectionInputFormField/SelectionInputFormField";
+
+const appendKeysOutsideEntries = <K extends string>(
+  entries: ReadonlyArray<EntryTuple<K>>,
+  keys: K[],
+  knownValues: Partial<Record<string, EntryValue>>,
+): ReadonlyArray<EntryTuple<K>> => {
+  const listedKeys = new Set<string>(entries.map(([key]) => key));
+  const unlistedKeys = [...new Set(keys)].filter((key) => !listedKeys.has(key));
+  const unlistedEntries = unlistedKeys.map(
+    (key): EntryTuple<K> => [key, knownValues[key] ?? { label: key }],
+  );
+  return [...entries, ...unlistedEntries];
+};
 
 interface SectorFormFieldProps {
   sector: SectorType;
@@ -35,8 +54,16 @@ function SectorFormField({
     ([key]) => key !== "all",
   );
 
-  const techStackEntry = getTechStackBySector(sector.value);
-  const topicEntry = getTopicsBySector(sector.value);
+  const techStackEntry = appendKeysOutsideEntries<TechStackKey>(
+    getTechStackBySector(sector.value),
+    [...(sector.suggestedTechStacks ?? []), ...sector.techStacks],
+    TECH_STACK_ICON_MAP,
+  );
+  const topicEntry = appendKeysOutsideEntries<AllTopicKey>(
+    getTopicsBySector(sector.value),
+    [...(sector.suggestedTopics ?? []), ...sector.topics],
+    ALL_TOPICS,
+  );
 
   const isSectorAll = sector.value === "all";
   const isNonTech = sector.value === "nonTech";
@@ -45,6 +72,8 @@ function SectorFormField({
     onChange("value", next);
     onChange("techStacks", [] as TechStackKey[]);
     onChange("topics", [] as AllTopicKey[]);
+    onChange("suggestedTechStacks", [] as TechStackKey[]);
+    onChange("suggestedTopics", [] as AllTopicKey[]);
   };
 
   return (

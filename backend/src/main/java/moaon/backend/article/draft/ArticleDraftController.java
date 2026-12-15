@@ -41,8 +41,7 @@ public class ArticleDraftController {
             @PathVariable("draftId") Long draftId
     ) {
         Member member = memberService.getUserByToken(token);
-        ArticleDraft draft = articleDraftService.analyze(draftId, member);
-        return ResponseEntity.ok(ArticleDraftAnalyzeResponse.from(draft, member));
+        return ResponseEntity.ok(articleDraftService.analyze(draftId, member));
     }
 
     @GetMapping("/quota")

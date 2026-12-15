@@ -8,15 +8,18 @@ import org.springframework.stereotype.Component;
 @Component
 public class ContentFinders {
 
+    private static final long CRAWL_TIMEOUT_MILLIS = 5000L;
+
     private static final List<ContentFinder> FINDERS = List.of(
-            new TistoryContentFinder(1000L),
+            new TistoryContentFinder(CRAWL_TIMEOUT_MILLIS),
             new NotionContentFinder(
-                    500L, 1000L, // 노션은 p99가 높음.
+                    CRAWL_TIMEOUT_MILLIS, CRAWL_TIMEOUT_MILLIS,
                     EnvLoader.getEnv("NOTION_USER_ID"),
                     EnvLoader.getEnv("NOTION_TOKEN_V2")
             ),
-            new VelogContentFinder(100L, 900L),
-            new BodyFinder(1000L)
+            new VelogContentFinder(CRAWL_TIMEOUT_MILLIS, CRAWL_TIMEOUT_MILLIS),
+            new NaverBlogContentFinder(CRAWL_TIMEOUT_MILLIS),
+            new BodyFinder(CRAWL_TIMEOUT_MILLIS)
     );
 
     public ContentFinder getFinder(URL url) {

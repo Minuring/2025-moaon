@@ -99,7 +99,7 @@ class ArticleDraftControllerTest extends BaseApiTest {
 
         repositoryHelper.save(new TechStack("java"));
 
-        Mockito.when(aiSummarizer.summarize(Mockito.eq("크롤링된 본문"), Mockito.eq(member)))
+        Mockito.when(aiSummarizer.summarize(Mockito.any(), Mockito.eq("크롤링된 본문"), Mockito.eq(member)))
                 .thenReturn(new AiSummarization(
                         "LLM이 만든 요약입니다.",
                         Sector.BE,

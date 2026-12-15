@@ -23,6 +23,9 @@
         <li class="nav-item">
             <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-analyze" type="button">분석 미리보기</button>
         </li>
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-techstack" type="button">기술 스택 등록 이력</button>
+        </li>
     </ul>
 
     <div class="tab-content">
@@ -101,6 +104,20 @@
             </div>
             <div id="analyze-alert" class="mb-3"></div>
             <div id="analyze-result"></div>
+        </div>
+
+        <!-- ── 기술 스택 등록 이력 탭 ── -->
+        <div class="tab-pane fade" id="tab-techstack" role="tabpanel">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">기술 스택 등록 이력 <span class="badge text-bg-secondary" id="techstack-count"></span></h5>
+                <button class="btn btn-outline-secondary btn-sm" onclick="techStackLoad()">새로고침</button>
+            </div>
+            <div class="form-text mb-3">
+                초안을 분석하다 DB에 없는 기술 스택을 새로 등록한 기록입니다. 사용자가 최종 등록에서 뺐더라도 남습니다. 기존 기술과 같은 기술이면 "같은 기술로 묶기"로 별칭을 등록하세요. 다음 분석부터 기존 기술로 매칭됩니다(이미 등록된 행은 그대로 남습니다).
+                초안은 하루 뒤 삭제되므로 원문은 URL로 확인합니다.
+            </div>
+            <div id="techstack-alert" class="mb-3"></div>
+            <ul class="list-group" id="techstack-list"></ul>
         </div>
 
     </div>
@@ -493,6 +510,63 @@ function analyzeRender(data) {
         ${row('색인 분석', '문서를 색인할 때', data.indexTokens)}
         ${row('검색 분석', '검색어를 분석할 때, 노란색은 동의어 확장', data.searchTokens)}
         ${row('사용자 사전 없이', '색인 분석에서 사용자 사전만 뺐을 때', data.noDictionaryTokens)}`;
+}
+
+// ── 기술 스택 등록 이력 ────────────────────────────
+document.getElementById('adminTabs').querySelector('[data-bs-target="#tab-techstack"]')
+    .addEventListener('shown.bs.tab', techStackLoad);
+
+function techStackLoad() {
+    fetch('/admin/api/tech-stacks/registrations')
+        .then(r => {
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            return r.json();
+        })
+        .then(registrations => {
+            document.getElementById('techstack-count').textContent = registrations.length;
+            document.getElementById('techstack-list').innerHTML = registrations.map((e, i) => `
+                <li class="list-group-item">
+                    <div>
+                        <span class="text-muted">${escapeHtml(e.createdAt.replace('T', ' ').slice(0, 19))}</span>
+                        글 초안 id=<strong>${e.articleDraftId}</strong>을(를) 분석하면서
+                        techstack id=<strong>${e.techStackId}</strong>, name=<code>${escapeHtml(e.techStackName)}</code>이(가) 추가됐습니다.
+                        <span class="text-muted small">(LLM 표기: ${escapeHtml(e.rawName)})</span>
+                        ${/^https?:\/\//.test(e.articleDraftUrl)
+                            ? `<a class="small ms-2" href="${escapeHtml(e.articleDraftUrl)}" target="_blank" rel="noopener noreferrer">원문</a>`
+                            : ''}
+                    </div>
+                    <div class="input-group input-group-sm mt-2" style="max-width: 28rem;">
+                        <input type="text" class="form-control" id="techstack-target-${i}" placeholder="같은 기존 기술 이름 (예: oauth2)">
+                        <button class="btn btn-outline-primary"
+                            data-alias-name="${escapeHtml(e.techStackName)}" data-target-input="techstack-target-${i}"
+                            onclick="techStackCreateAlias(this)">같은 기술로 묶기</button>
+                    </div>
+                </li>`).join('');
+        })
+        .catch(e => showAlert('techstack-alert', `이력을 불러오지 못했습니다: ${escapeHtml(e.message)}`, 'danger'));
+}
+
+function techStackCreateAlias(button) {
+    const aliasName = button.dataset.aliasName;
+    const targetName = document.getElementById(button.dataset.targetInput).value.trim();
+    if (!targetName) {
+        showAlert('techstack-alert', '같은 기술로 묶을 기존 기술 이름을 입력하세요.', 'warning');
+        return;
+    }
+    fetch('/admin/api/tech-stacks/aliases', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({aliasName, targetName})
+    })
+        .then(r => {
+            if (r.ok) {
+                showAlert('techstack-alert',
+                    `<code>${escapeHtml(aliasName)}</code>을(를) <code>${escapeHtml(targetName)}</code>과(와) 같은 기술로 묶었습니다. 다음 분석부터 적용됩니다.`, 'success');
+                return;
+            }
+            return r.json().then(body => {
+                throw new Error(body.message || `HTTP ${r.status}`);
+            });
+        })
+        .catch(e => showAlert('techstack-alert', `묶지 못했습니다: ${escapeHtml(e.message)}`, 'danger'));
 }
 
 // 첫 탭(Synonym) 초기 로드

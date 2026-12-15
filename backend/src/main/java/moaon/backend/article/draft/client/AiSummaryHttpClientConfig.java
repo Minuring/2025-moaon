@@ -12,7 +12,7 @@ public class AiSummaryHttpClientConfig {
     @Bean(name = "aiSummaryHttpClient")
     public HttpClient aiSummaryHttpClient(@Value("${gpt.connect-timeout-millis}") long connectTimeoutMillis) {
         return HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(connectTimeoutMillis))
+                .connectTimeout(Duration.ofMillis(connectTimeoutMillis))
                 .build();
     }
 }

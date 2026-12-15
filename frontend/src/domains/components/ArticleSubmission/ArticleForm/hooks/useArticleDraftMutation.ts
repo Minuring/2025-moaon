@@ -50,6 +50,8 @@ export const useArticleDraftMutation = (
       ...prev,
       draftId: draft.draftId,
       title: draft.title,
+      description: "",
+      sector: createEmptyFormData().sector,
     }));
     onTitleUnlocked();
 
@@ -67,6 +69,8 @@ export const useArticleDraftMutation = (
                 value: analyzed.sector as ArticleSectorKey,
                 topics: parsedTopics,
                 techStacks: parsedTechStacks,
+                suggestedTopics: parsedTopics,
+                suggestedTechStacks: parsedTechStacks,
               },
             }
           : {}),

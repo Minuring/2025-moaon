@@ -2,7 +2,12 @@ import FormField from "@shared/components/FormField/FormField";
 import type { ComponentProps } from "react";
 import * as S from "./SelectionInputFormField.styled";
 
-type EntryTuple<K> = readonly [K, { label: string; imgUrl?: string }];
+export interface EntryValue {
+  label: string;
+  imgUrl?: string;
+}
+
+export type EntryTuple<K> = readonly [K, EntryValue];
 type ExcludedInputProps = Omit<ComponentProps<"input">, "onChange" | "value">;
 
 interface SelectionInputFormFieldProps<K> extends ExcludedInputProps {

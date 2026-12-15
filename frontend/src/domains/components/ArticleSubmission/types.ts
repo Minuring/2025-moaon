@@ -6,6 +6,8 @@ export interface SectorType {
   value: ArticleSectorKey;
   topics: AllTopicKey[];
   techStacks: TechStackKey[];
+  suggestedTopics?: AllTopicKey[];
+  suggestedTechStacks?: TechStackKey[];
 }
 
 export interface ArticleFormDataType {

@@ -12,13 +12,18 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import moaon.backend.global.exception.custom.CustomException;
 import moaon.backend.global.exception.custom.ErrorCode;
 
 public class NotionContentFinder extends ContentFinder {
+
+    private static final String PEEK_PAGE_PARAMETER = "p=";
+    private static final int PAGE_ID_LENGTH = 32;
 
     /*
     노션이 사용중인 도메인: notion.site, notion.com, notion.so
@@ -152,7 +157,29 @@ public class NotionContentFinder extends ContentFinder {
     The URL ends in a page ID. It should be a 32 character long string. 라고 명시되어 있습니다.
     따라서 query, fragment 만 제거한 후 마지막 32자를 pageId 로 추출합니다.
      */
-    private String extractPageId(URL link) {
+    static String extractPageId(URL link) {
+        String pageId = peekPageId(link).orElseGet(() -> lastPathPageId(link));
+        return String.format("%s-%s-%s-%s-%s",
+                pageId.substring(0, 8),
+                pageId.substring(8, 12),
+                pageId.substring(12, 16),
+                pageId.substring(16, 20),
+                pageId.substring(20)
+        );
+    }
+
+    private static Optional<String> peekPageId(URL link) {
+        if (link.getQuery() == null) {
+            return Optional.empty();
+        }
+        return Arrays.stream(link.getQuery().split("&"))
+                .filter(parameter -> parameter.startsWith(PEEK_PAGE_PARAMETER))
+                .map(parameter -> parameter.substring(PEEK_PAGE_PARAMETER.length()))
+                .filter(value -> value.length() == PAGE_ID_LENGTH)
+                .findFirst();
+    }
+
+    private static String lastPathPageId(URL link) {
         String path = link.toString();
         String lastSegment = path.substring(path.indexOf('/') + 1);
         if (lastSegment.contains("?")) {
@@ -161,13 +188,6 @@ public class NotionContentFinder extends ContentFinder {
         if (lastSegment.contains("#")) {
             lastSegment = lastSegment.substring(0, lastSegment.indexOf('#'));
         }
-        String pageId = lastSegment.substring(lastSegment.length() - 32);
-        return String.format("%s-%s-%s-%s-%s",
-                pageId.substring(0, 8),
-                pageId.substring(8, 12),
-                pageId.substring(12, 16),
-                pageId.substring(16, 20),
-                pageId.substring(20)
-        );
+        return lastSegment.substring(lastSegment.length() - PAGE_ID_LENGTH);
     }
 }
