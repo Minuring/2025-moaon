@@ -74,11 +74,15 @@ public class ArticleDraft extends BaseTimeEntity {
         this.crawledContent = crawledContent;
     }
 
+    /*
+    분석을 적용할 때마다 작성자의 하루 분석 횟수를 한 번 쓴다.
+     */
     public void applyAnalysis(String summary, Sector sector, List<Topic> topics, List<String> techStacks) {
         this.analyzedSummary = truncateSummary(summary);
         this.analyzedSector = sector;
         this.analyzedTopics = topics;
         this.analyzedTechStacks = techStacks;
+        this.member.addCrawlCount();
     }
 
     public boolean isOwnedBy(Member requester) {
