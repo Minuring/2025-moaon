@@ -4,8 +4,6 @@ import java.io.IOException;
 import java.net.URL;
 import moaon.backend.global.exception.custom.CustomException;
 import moaon.backend.global.exception.custom.ErrorCode;
-import org.jsoup.Connection.Response;
-import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 
@@ -17,6 +15,8 @@ public class TistoryContentFinder extends ContentFinder {
      */
     public static final String DIV_CONTENT_STYLE = "div.content_style, div.contents_style";
 
+    static final String NOISE = "figure[data-ke-type=opengraph], figure.unsupported, .btn-toggle-moreless";
+
     private final long requestTimeoutMillis;
 
     public TistoryContentFinder(long requestTimeoutMillis) {
@@ -26,22 +26,9 @@ public class TistoryContentFinder extends ContentFinder {
     @Override
     public FinderCrawlResult crawl(URL link) {
         try {
-            Response response = Jsoup.connect(link.toString())
-                    .timeout((int) requestTimeoutMillis)
-                    .ignoreHttpErrors(true)
-                    .execute();
-            validateLink(response.statusCode());
-
-            Document doc = response.parse();
-            String title = doc.title();
-            String content = doc.body().text();
-
-            Element element = doc.selectFirst(DIV_CONTENT_STYLE);
-            if (element != null) {
-                content = element.text();
-            }
-
-            return new FinderCrawlResult(title, content);
+            WebPage page = fetch(link);
+            validateLink(page);
+            return new FinderCrawlResult(articleTitle(page.document()), extractContent(page.document()));
         } catch (IOException e) {
             throw new CustomException(ErrorCode.ARTICLE_CRAWL_FAILED, e);
         }
@@ -53,15 +40,32 @@ public class TistoryContentFinder extends ContentFinder {
         return host.endsWith("tistory.com");
     }
 
-    private void validateLink(int statusCode) {
-        if (statusCode == 403) {
+    static String extractContent(Document page) {
+        Element contentArea = page.selectFirst(DIV_CONTENT_STYLE);
+        if (contentArea == null) {
+            return new PageBody(page).text();
+        }
+        contentArea.select(NOISE).remove();
+        UrlTextLink.removeFrom(contentArea);
+        return contentArea.text();
+    }
+
+    WebPage fetch(URL url) throws IOException {
+        return WebPage.fetch(url, requestTimeoutMillis);
+    }
+
+    private void validateLink(WebPage page) {
+        if (page.isForbidden()) {
             throw new CustomException(ErrorCode.ARTICLE_URL_FORBIDDEN);
         }
-        if (statusCode == 404) {
+        if (page.statusCode() == 404) {
             throw new CustomException(ErrorCode.ARTICLE_URL_NOT_FOUND);
         }
-        if (statusCode == 410) {
+        if (page.statusCode() == 410) {
             throw new CustomException(ErrorCode.ARTICLE_URL_GONE);
+        }
+        if (page.isError()) {
+            throw new CustomException(ErrorCode.ARTICLE_NOT_FOUND);
         }
     }
 }

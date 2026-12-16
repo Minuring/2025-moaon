@@ -91,6 +91,23 @@ class NaverBlogContentFinderTest {
         assertThat(content).isEqualTo("우테코가 점차 끝나간다. 기술 회고");
     }
 
+    @DisplayName("본문 안의 링크 카드(engineering.ab180.co)와 이미지 넘기기 버튼(Next image)은 뺀다.")
+    @Test
+    void extractContent_withoutLinkCardAndButtons() {
+        // given
+        Document postView = Jsoup.parse("""
+                <body><div class="se-main-container"><p>본문</p>
+                <div class="se-component se-oglink">pnpm으로 넘어간 이유 engineering.ab180.co</div>
+                <button>Next image</button></div></body>
+                """);
+
+        // when
+        String content = NaverBlogContentFinder.extractContent(postView);
+
+        // then
+        assertThat(content).isEqualTo("본문");
+    }
+
     private NaverBlogContentFinder finderServing(List<String> requestedUrls, Map<String, String> htmlByUrl) {
         return new NaverBlogContentFinder(5000L) {
             @Override
@@ -99,5 +116,51 @@ class NaverBlogContentFinderTest {
                 return Jsoup.parse(htmlByUrl.get(url.toString()));
             }
         };
+    }
+
+    @DisplayName("주소가 그대로 보이는 링크(https://yarnpkg.com/a)는 뺀다.")
+    @Test
+    void extractContent_withoutUrlTextLink() {
+        // given
+        String html = """
+                <body><div class="se-main-container"><p>본문</p><p><a href="#">https://yarnpkg.com/a</a></p></div></body>
+                """;
+
+        // when
+        String content = NaverBlogContentFinder.extractContent(Jsoup.parse(html));
+
+        // then
+        assertThat(content).isEqualTo("본문");
+    }
+
+    @Test
+    @DisplayName("옛 에디터로 쓴 글은 본문 영역(#postViewArea)의 글만 추출하고 블로그 메뉴(카테고리)는 뺀다.")
+    void extractContent_oldEditor() {
+        // given
+        String html = """
+                <body><div>카테고리</div><div id="postViewArea"><p>옛 에디터 본문</p></div></body>
+                """;
+
+        // when
+        String content = NaverBlogContentFinder.extractContent(Jsoup.parse(html));
+
+        // then
+        assertThat(content).isEqualTo("옛 에디터 본문");
+    }
+
+    @Test
+    @DisplayName("스마트에디터 3으로 쓴 글은 본문 영역(.sect_dsc)의 글만 추출하고 제목 영역(se_viewer_head)과 링크 카드(se_og_box)는 뺀다.")
+    void extractContent_smartEditor3() {
+        // given
+        String html = """
+                <body><div class="se_doc_viewer"><div class="se_viewer_head"><div class="se_component_wrap">제목</div></div>
+                <div class="se_component_wrap sect_dsc"><p>본문</p><a class="se_og_box">naver.com</a></div></div></body>
+                """;
+
+        // when
+        String content = NaverBlogContentFinder.extractContent(Jsoup.parse(html));
+
+        // then
+        assertThat(content).isEqualTo("본문");
     }
 }

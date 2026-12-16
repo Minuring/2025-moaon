@@ -24,7 +24,7 @@ import org.mockito.Mockito;
 
 class AiSummarizerTest {
 
-    private static final String CONTENT = "본문".repeat(100);
+    private static final String CONTENT = "본문".repeat(50);
     private static final String USER_MESSAGE = "<article>\n제목: 제목\n\n" + CONTENT + "\n</article>";
 
     private final AiSummaryClient aiSummaryClient = Mockito.mock(AiSummaryClient.class);
@@ -59,12 +59,12 @@ class AiSummarizerTest {
         verify(aiSummaryClient, never()).complete(any(), any(), any());
     }
 
-    @DisplayName("본문이 200자 미만(199자)이면 내용을 지어낼 수 있으므로 AI 요약 호출 없이 빈 summary를 반환한다.")
+    @DisplayName("본문이 100자 미만(99자)이면 내용을 지어낼 수 있으므로 AI 요약 호출 없이 빈 summary를 반환한다.")
     @Test
     void tooShortContent() {
         // given
         Member member = new Member(1L, "socialId", "abc@gmail.com", "poopo", 0);
-        String shortContent = "가".repeat(199);
+        String shortContent = "가".repeat(99);
 
         // when
         AiSummarization summarization = summarizer.summarize("제목", shortContent, member);

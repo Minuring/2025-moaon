@@ -62,6 +62,15 @@ dependencies {
     // jsoup
     implementation 'org.jsoup:jsoup:1.21.2'
 
+    // 본문 영역 추정
+    implementation 'net.dankito.readability4j:readability4j:1.0.8'
+
+    // markdown
+    implementation 'org.commonmark:commonmark:0.27.0'
+    implementation 'org.commonmark:commonmark-ext-autolink:0.27.0'
+    implementation 'org.commonmark:commonmark-ext-gfm-tables:0.27.0'
+    implementation 'org.commonmark:commonmark-ext-gfm-strikethrough:0.27.0'
+
     // healthcheck
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
 

@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 public class AiSummarizer {
 
     private static final int MAX_ATTEMPTS = 2;
-    private static final int MIN_CONTENT_LENGTH = 200;
+    private static final int MIN_CONTENT_LENGTH = 100;
 
     private final AiSummaryClient aiSummaryClient;
     private final ArticleAnalysisContract contract;

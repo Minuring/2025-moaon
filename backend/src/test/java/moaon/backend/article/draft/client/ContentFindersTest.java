@@ -43,6 +43,14 @@ class ContentFindersTest {
                         VelogContentFinder.class
                 ),
                 Arguments.of(
+                        "https://github.com/woowacourse-teams/2023-baton/wiki/팀-문화",
+                        GitHubWikiContentFinder.class
+                ),
+                Arguments.of(
+                        "https://github.com/woowacourse-teams/2023-baton",
+                        BodyFinder.class
+                ),
+                Arguments.of(
                         "https://moaon.co.kr",
                         BodyFinder.class
                 )

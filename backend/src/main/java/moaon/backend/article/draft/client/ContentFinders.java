@@ -19,6 +19,7 @@ public class ContentFinders {
             ),
             new VelogContentFinder(CRAWL_TIMEOUT_MILLIS, CRAWL_TIMEOUT_MILLIS),
             new NaverBlogContentFinder(CRAWL_TIMEOUT_MILLIS),
+            new GitHubWikiContentFinder(CRAWL_TIMEOUT_MILLIS),
             new BodyFinder(CRAWL_TIMEOUT_MILLIS)
     );
 
