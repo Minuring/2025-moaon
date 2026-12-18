@@ -44,6 +44,8 @@ export const useListKeyboardNavigation = ({
       }
 
       case "Enter": {
+        event.preventDefault();
+
         if (keyboardFocusIndex < 0) {
           return;
         }

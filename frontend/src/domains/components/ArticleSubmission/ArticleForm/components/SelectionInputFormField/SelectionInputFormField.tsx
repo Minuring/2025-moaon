@@ -30,6 +30,7 @@ function SelectionInputFormField<K extends string>({
   required = true,
   errorMessage,
   readOnly,
+  children,
 }: SelectionInputFormFieldProps<K>) {
   const isCheckbox = type === "checkbox";
 
@@ -77,6 +78,7 @@ function SelectionInputFormField<K extends string>({
             );
           })}
         </S.SelectionInputFormFieldGroup>
+        {children}
         <FormField.ErrorBox>
           {errorMessage && <FormField.Error>{errorMessage}</FormField.Error>}
         </FormField.ErrorBox>

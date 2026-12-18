@@ -1,3 +1,4 @@
+import TechStackSearchBar from "@domains/components/TechStackFilterBox/TechStackSearchBar/TechStackSearchBar";
 import type { SectorType } from "@domains/components/ArticleSubmission/types";
 import {
   ARTICLE_SECTOR_ENTRY,
@@ -70,9 +71,8 @@ function SectorFormField({
 
   const handleSectorValueChange = (next: ArticleSectorKey) => {
     onChange("value", next);
-    onChange("techStacks", [] as TechStackKey[]);
+    onChange("techStacks", next === "nonTech" ? [] : sector.techStacks);
     onChange("topics", [] as AllTopicKey[]);
-    onChange("suggestedTechStacks", [] as TechStackKey[]);
     onChange("suggestedTopics", [] as AllTopicKey[]);
   };
 
@@ -97,7 +97,16 @@ function SectorFormField({
           value={sector.techStacks}
           onChange={(next) => onChange("techStacks", next as TechStackKey[])}
           errorMessage={errors?.techStacks}
-        />
+        >
+          <TechStackSearchBar
+            mode="controlled"
+            selectedTechStacks={sector.techStacks}
+            onTechStackChange={(techStack) =>
+              onChange("techStacks", [...sector.techStacks, techStack])
+            }
+            closeOnSelect
+          />
+        </SelectionInputFormField>
       )}
       {!isSectorAll && (
         <SelectionInputFormField

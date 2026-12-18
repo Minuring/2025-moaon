@@ -1,10 +1,6 @@
 import searchIcon from "@assets/icons/search.svg";
 import type { ArticleSectorKey } from "@domains/filter/articleSector";
-import {
-  type AllTechStackEntry,
-  TECH_STACK_ICON_MAP,
-  type TechStackKey,
-} from "@domains/filter/techStack";
+import type { AllTechStackEntry, TechStackKey } from "@domains/filter/techStack";
 import { useGetSectorLocation } from "@domains/hooks/useGetSectorLocation";
 import { getTechStackBySector } from "@domains/utils/sectorHandlers";
 import { useKeyDown } from "@shared/hooks/useKeyDown/useKeyDown";
@@ -28,13 +24,7 @@ const getFilteredListWithoutSelected = (
           label.toLowerCase().startsWith(keyword.toLowerCase()),
         );
 
-  const selectedTechStackLabels = selectedTechStacks.map(
-    (techStack) => TECH_STACK_ICON_MAP[techStack].label,
-  );
-
-  return filteredList.filter(
-    ([_, { label }]) => !selectedTechStackLabels.includes(label),
-  );
+  return filteredList.filter(([key]) => !selectedTechStacks.includes(key));
 };
 
 interface TechStackSearchBarProps {

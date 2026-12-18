@@ -2,6 +2,7 @@ import styled from "@emotion/styled";
 
 export const NotFountResult = styled.div`
   position: absolute;
+  z-index: 1;
   width: 100%;
   left: 0;
   top: 100%;
@@ -21,6 +22,7 @@ export const List = styled.ul`
   display: flex;
   flex-direction: column;
   position: absolute;
+  z-index: 1;
   width: 100%;
   border: 1px solid #d1d6dd;
   border-radius: 8px;
