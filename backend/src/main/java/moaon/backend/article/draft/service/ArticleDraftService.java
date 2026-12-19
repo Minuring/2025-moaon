@@ -14,10 +14,10 @@ import moaon.backend.global.exception.custom.ErrorCode;
 import moaon.backend.global.util.Parsers;
 import moaon.backend.member.Member;
 import moaon.backend.techStack.TechStackResolver;
-import moaon.backend.techStack.domain.TechStackClassification;
 import org.springframework.stereotype.Service;
 
 import java.net.URL;
+import java.util.List;
 import java.util.Optional;
 
 /*
@@ -45,11 +45,11 @@ public class ArticleDraftService {
         ArticleDraft draft = getOwnedDraft(draftId, member);
         return summarize(draft, member)
                 .map(summarization -> {
-                    TechStackClassification classification = techStackResolver.classify(summarization.techStacks());
-                    ArticleDraft analyzedDraft = articleDraftRepository.saveAnalysis(draft.getId(), summarization, classification.found());
-                    return ArticleDraftAnalyzeResponse.of(analyzedDraft, classification.notFound());
+                    ArticleDraft analyzedDraft = articleDraftRepository.saveAnalysis(draft.getId(), summarization);
+                    List<String> techStackNames = techStackResolver.canonicalize(summarization.techStacks());
+                    return ArticleDraftAnalyzeResponse.of(analyzedDraft, techStackNames);
                 })
-                .orElseGet(() -> ArticleDraftAnalyzeResponse.withoutCandidates(draft));
+                .orElseGet(() -> ArticleDraftAnalyzeResponse.of(draft, List.of()));
     }
 
     private Optional<AiSummarization> summarize(ArticleDraft draft, Member member) {

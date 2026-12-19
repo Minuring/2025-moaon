@@ -92,9 +92,9 @@ class ArticleDraftServiceTest {
         );
     }
 
-    @DisplayName("분석 결과의 기술 중 DB에 있는 기술(Java)은 추천으로, 없는 기술(Hibernate)은 새 후보로 나눠 응답한다.")
+    @DisplayName("분석한 기술 이름(Java, Hibernate)을 DB에 있으면 DB의 표기(java)로, 없으면 그대로 응답한다.")
     @Test
-    void analyze_separatesRecommendedAndCandidates() {
+    void analyze_respondsCanonicalTechStackNames() {
         // given
         Member member = repositoryHelper.save(Fixtures.anyMember());
         repositoryHelper.save(new TechStack("java"));
@@ -106,10 +106,7 @@ class ArticleDraftServiceTest {
         ArticleDraftAnalyzeResponse response = articleDraftService.analyze(draft.getId(), member);
 
         // then
-        assertAll(
-                () -> assertThat(response.techstacks()).isEqualTo("java"),
-                () -> assertThat(response.techstackCandidates()).isEqualTo("Hibernate")
-        );
+        assertThat(response.techstacks()).isEqualTo("java,Hibernate");
     }
 
     @DisplayName("분석한 요약을 초안에 저장한다.")
@@ -162,25 +159,6 @@ class ArticleDraftServiceTest {
 
         // then
         assertThat(response.summary()).isEqualTo("지난번 요약");
-    }
-
-    @DisplayName("다시 분석할 때 LLM 호출이 실패하면, 새 후보는 빈 값으로 응답한다.")
-    @Test
-    void analyze_llmFailsOnReanalysis_candidatesEmpty() {
-        // given
-        Member member = repositoryHelper.save(Fixtures.anyMember());
-        ArticleDraft draft = articleDraftRepository.save(new ArticleDraft(member, "https://blog.test/1", "제목", "본문"));
-        when(aiSummarizer.summarize("제목", "본문"))
-                .thenReturn(Optional.of(new AiSummarization(
-                        "지난번 요약", Sector.BE, List.of(Topic.DATABASE), List.of("Hibernate"))))
-                .thenReturn(Optional.empty());
-        articleDraftService.analyze(draft.getId(), member);
-
-        // when
-        ArticleDraftAnalyzeResponse response = articleDraftService.analyze(draft.getId(), member);
-
-        // then
-        assertThat(response.techstackCandidates()).isEmpty();
     }
 
     @DisplayName("남은 분석 횟수가 없으면 LLM을 호출하지 않는다.")

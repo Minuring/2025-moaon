@@ -10,24 +10,17 @@ public record ArticleDraftAnalyzeResponse(
         String sector,
         String topics,
         String techstacks,
-        String techstackCandidates,
         int remainingCount
 ) {
 
-    public static ArticleDraftAnalyzeResponse of(ArticleDraft draft, List<String> techStackCandidates) {
+    public static ArticleDraftAnalyzeResponse of(ArticleDraft draft, List<String> techStackNames) {
         String summary = draft.getAnalyzedSummary() == null ? "" : draft.getAnalyzedSummary();
         String sector = draft.getAnalyzedSector() == null ? "" : draft.getAnalyzedSector().getName();
         String topics = draft.getAnalyzedTopics().stream()
                 .map(Topic::getName)
                 .collect(Collectors.joining(","));
-        String techstacks = String.join(",", draft.getAnalyzedTechStacks());
-        String techstackCandidates = String.join(",", techStackCandidates);
+        String techstacks = String.join(",", techStackNames);
         return new ArticleDraftAnalyzeResponse(
-                summary, sector, topics, techstacks, techstackCandidates, draft.getMember().getTodayRemainingTokens());
-    }
-
-    // 초안에는 새 후보(techstackCandidates)가 저장되지 않는다.
-    public static ArticleDraftAnalyzeResponse withoutCandidates(ArticleDraft draft) {
-        return of(draft, List.of());
+                summary, sector, topics, techstacks, draft.getMember().getTodayRemainingTokens());
     }
 }

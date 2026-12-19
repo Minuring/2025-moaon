@@ -90,6 +90,19 @@ class TechStackResolverTest {
         assertThat(classification.notFound()).containsExactly("Hibernate");
     }
 
+    @DisplayName("canonicalize: DB에 저장된 기술 목록으로 이름(Spring Boot)을 기술의 표기(springboot)로 바꾼다.")
+    @Test
+    void canonicalize() {
+        // given
+        when(techStackRepository.findAll()).thenReturn(List.of(new TechStack(1L, "springboot")));
+
+        // when
+        List<String> result = resolver.canonicalize(List.of("Spring Boot"));
+
+        // then
+        assertThat(result).containsExactly("springboot");
+    }
+
     @DisplayName("register: 이름(Hibernate)을 hibernate로 등록한다.")
     @Test
     void register() {

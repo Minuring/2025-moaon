@@ -61,12 +61,6 @@ public class ArticleDraft extends BaseTimeEntity {
     @Column(name = "topic", length = 50)
     private List<Topic> analyzedTopics = new ArrayList<>();
 
-    @ElementCollection
-    @CollectionTable(name = "article_draft_tech_stack", joinColumns = @JoinColumn(name = "article_draft_id"))
-    @OnDelete(action = OnDeleteAction.CASCADE)
-    @Column(name = "tech_stack_name", length = 255)
-    private List<String> analyzedTechStacks = new ArrayList<>();
-
     public ArticleDraft(Member member, String url, String crawledTitle, String crawledContent) {
         this.member = member;
         this.url = url;
@@ -77,11 +71,10 @@ public class ArticleDraft extends BaseTimeEntity {
     /*
     분석을 적용할 때마다 작성자의 하루 분석 횟수를 한 번 쓴다.
      */
-    public void applyAnalysis(String summary, Sector sector, List<Topic> topics, List<String> techStacks) {
+    public void applyAnalysis(String summary, Sector sector, List<Topic> topics) {
         this.analyzedSummary = truncateSummary(summary);
         this.analyzedSector = sector;
         this.analyzedTopics = topics;
-        this.analyzedTechStacks = techStacks;
         this.member.addCrawlCount();
     }
 

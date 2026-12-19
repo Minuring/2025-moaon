@@ -24,16 +24,21 @@ public class TechStackResolver {
     }
 
     public TechStackClassification classify(List<String> names) {
-        List<TechStack> allTechStacks = techStackRepository.findAll();
-        List<TechStackAlias> allAliases = techStackAliasRepository.findAll();
-        KnownTechStacks knownTechStacks = new KnownTechStacks(allTechStacks, allAliases);
-        return knownTechStacks.classify(names);
+        return loadKnownTechStacks().classify(names);
+    }
+
+    public List<String> canonicalize(List<String> names) {
+        return loadKnownTechStacks().canonicalize(names);
     }
 
     public List<TechStack> register(List<String> names, String articleUrl) {
         return names.stream()
                 .map(name -> register(name, articleUrl))
                 .toList();
+    }
+
+    private KnownTechStacks loadKnownTechStacks() {
+        return new KnownTechStacks(techStackRepository.findAll(), techStackAliasRepository.findAll());
     }
 
     private TechStack register(String name, String articleUrl) {

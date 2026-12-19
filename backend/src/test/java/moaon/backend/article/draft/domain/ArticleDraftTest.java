@@ -18,7 +18,7 @@ class ArticleDraftTest {
     void applyAnalysis_keepsShortSummary() {
         ArticleDraft draft = new ArticleDraft(Fixtures.anyMember(), "https://example.com", "title", "content");
 
-        draft.applyAnalysis("짧은 요약입니다.", Sector.BE, List.of(Topic.TECHNOLOGY_ADOPTION), List.of());
+        draft.applyAnalysis("짧은 요약입니다.", Sector.BE, List.of(Topic.TECHNOLOGY_ADOPTION));
 
         assertThat(draft.getAnalyzedSummary()).isEqualTo("짧은 요약입니다.");
     }
@@ -29,7 +29,7 @@ class ArticleDraftTest {
         ArticleDraft draft = new ArticleDraft(Fixtures.anyMember(), "https://example.com", "title", "content");
         String longSummary = "가".repeat(300);
 
-        draft.applyAnalysis(longSummary, Sector.BE, List.of(Topic.TECHNOLOGY_ADOPTION), List.of());
+        draft.applyAnalysis(longSummary, Sector.BE, List.of(Topic.TECHNOLOGY_ADOPTION));
 
         assertThat(draft.getAnalyzedSummary().length()).isLessThanOrEqualTo(255);
     }
@@ -42,7 +42,7 @@ class ArticleDraftTest {
         ArticleDraft draft = new ArticleDraft(member, "https://example.com", "title", "content");
 
         // when
-        draft.applyAnalysis("요약", Sector.BE, List.of(Topic.TECHNOLOGY_ADOPTION), List.of());
+        draft.applyAnalysis("요약", Sector.BE, List.of(Topic.TECHNOLOGY_ADOPTION));
 
         // then
         assertThat(member.getCrawlCount()).isEqualTo(4);

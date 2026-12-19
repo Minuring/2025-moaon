@@ -3,7 +3,6 @@ package moaon.backend.article.draft;
 import moaon.backend.article.draft.analysis.AiSummarization;
 import moaon.backend.global.exception.custom.CustomException;
 import moaon.backend.global.exception.custom.ErrorCode;
-import moaon.backend.techStack.domain.TechStack;
 import org.hibernate.Hibernate;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -28,19 +27,13 @@ public interface ArticleDraftRepository extends JpaRepository<ArticleDraft, Long
         ArticleDraft draft = getById(id);
         Hibernate.initialize(draft.getMember());
         Hibernate.initialize(draft.getAnalyzedTopics());
-        Hibernate.initialize(draft.getAnalyzedTechStacks());
         return draft;
     }
 
     @Transactional
-    default ArticleDraft saveAnalysis(Long id, AiSummarization summarization, List<TechStack> techStacks) {
+    default ArticleDraft saveAnalysis(Long id, AiSummarization summarization) {
         ArticleDraft draft = getWithAnalysis(id);
-        draft.applyAnalysis(
-                summarization.summary(),
-                summarization.sector(),
-                summarization.topics(),
-                techStacks.stream().map(TechStack::getName).toList()
-        );
+        draft.applyAnalysis(summarization.summary(), summarization.sector(), summarization.topics());
         return draft;
     }
 

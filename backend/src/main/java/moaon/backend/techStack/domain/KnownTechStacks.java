@@ -1,5 +1,6 @@
 package moaon.backend.techStack.domain;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,21 +34,41 @@ public class KnownTechStacks {
      * 같은 기술을 가리키는 이름은 하나로 합치고, 기호로만 된 이름은 버린다.
      */
     public TechStackClassification classify(List<String> names) {
-        Map<String, TechStack> found = new LinkedHashMap<>();
-        Map<String, String> notFound = new LinkedHashMap<>();
-        for (String name : names) {
-            if (!LETTER_OR_DIGIT.matcher(name).find()) {
-                continue;
-            }
-            String key = matchKeys.of(name);
+        List<TechStack> found = new ArrayList<>();
+        List<String> notFound = new ArrayList<>();
+        distinctNamesByKey(names).forEach((key, name) -> {
             TechStack techStack = techStacksByKey.get(key);
             if (techStack == null) {
-                notFound.putIfAbsent(key, name);
+                notFound.add(name);
             } else {
-                found.putIfAbsent(key, techStack);
+                found.add(techStack);
+            }
+        });
+        return new TechStackClassification(found, notFound);
+    }
+
+    /**
+     * 이름들을 기술 목록의 표기로 바꾼다. 목록에 없는 이름은 입력한 표기 그대로 두고, 입력한 순서를 지킨다.
+     * 같은 기술을 가리키는 이름은 하나로 합치고, 기호로만 된 이름은 버린다.
+     */
+    public List<String> canonicalize(List<String> names) {
+        return distinctNamesByKey(names).entrySet().stream()
+                .map(entry -> {
+                    TechStack techStack = techStacksByKey.get(entry.getKey());
+                    return techStack == null ? entry.getValue() : techStack.getName();
+                })
+                .toList();
+    }
+
+    // 기호로만 된 이름은 버리고, 같은 키의 이름은 처음 나온 표기만 남긴다.
+    private Map<String, String> distinctNamesByKey(List<String> names) {
+        Map<String, String> namesByKey = new LinkedHashMap<>();
+        for (String name : names) {
+            if (LETTER_OR_DIGIT.matcher(name).find()) {
+                namesByKey.putIfAbsent(matchKeys.of(name), name);
             }
         }
-        return new TechStackClassification(List.copyOf(found.values()), List.copyOf(notFound.values()));
+        return namesByKey;
     }
 
     // 별칭(oauth20)이 기술 목록에도 있으면 대표 기술(oauth2)과 같은 키가 된다. 이때는 대표 기술을 남긴다.

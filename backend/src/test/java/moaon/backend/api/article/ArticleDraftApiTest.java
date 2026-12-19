@@ -103,7 +103,7 @@ class ArticleDraftApiTest extends BaseApiTest {
 
         // then
         assertThat(response).isEqualTo(
-                new ArticleDraftAnalyzeResponse("LLM이 만든 요약입니다.", "be", "db", "java", "Hibernate", 19));
+                new ArticleDraftAnalyzeResponse("LLM이 만든 요약입니다.", "be", "db", "java,Hibernate", 19));
     }
 
     @DisplayName("GET /articles/drafts/quota : 오늘 남은 분석 횟수 조회 API")

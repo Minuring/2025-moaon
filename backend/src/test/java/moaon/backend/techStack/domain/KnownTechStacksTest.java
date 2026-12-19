@@ -120,4 +120,65 @@ class KnownTechStacksTest {
 
         assertThat(result.notFound()).containsExactly("Hibernate");
     }
+
+    @DisplayName("canonicalize: 기술 목록에 있는 이름(Spring Boot)은 목록의 표기(springboot)로 바꾼다.")
+    @Test
+    void canonicalize_usesKnownName() {
+        KnownTechStacks known = new KnownTechStacks(List.of(new TechStack(1L, "springboot")), List.of());
+
+        List<String> result = known.canonicalize(List.of("Spring Boot"));
+
+        assertThat(result).containsExactly("springboot");
+    }
+
+    @DisplayName("canonicalize: 별칭(K8s)은 대표 기술의 이름(kubernetes)으로 바꾼다.")
+    @Test
+    void canonicalize_usesAliasTargetName() {
+        KnownTechStacks known = new KnownTechStacks(
+                List.of(new TechStack(1L, "kubernetes")), List.of(new TechStackAlias("k8s", "kubernetes")));
+
+        List<String> result = known.canonicalize(List.of("K8s"));
+
+        assertThat(result).containsExactly("kubernetes");
+    }
+
+    @DisplayName("canonicalize: 기술 목록에 없는 이름(Hibernate)은 입력한 표기 그대로 둔다.")
+    @Test
+    void canonicalize_keepsUnknownName() {
+        KnownTechStacks known = new KnownTechStacks(List.of(), List.of());
+
+        List<String> result = known.canonicalize(List.of("Hibernate"));
+
+        assertThat(result).containsExactly("Hibernate");
+    }
+
+    @DisplayName("canonicalize: 입력한 순서(Hibernate, Java)를 지킨다.")
+    @Test
+    void canonicalize_keepsInputOrder() {
+        KnownTechStacks known = new KnownTechStacks(List.of(new TechStack(1L, "java")), List.of());
+
+        List<String> result = known.canonicalize(List.of("Hibernate", "Java"));
+
+        assertThat(result).containsExactly("Hibernate", "java");
+    }
+
+    @DisplayName("canonicalize: 같은 기술을 가리키는 이름(Java, java)은 하나만 남긴다.")
+    @Test
+    void canonicalize_keepsSameTechStackOnce() {
+        KnownTechStacks known = new KnownTechStacks(List.of(new TechStack(1L, "java")), List.of());
+
+        List<String> result = known.canonicalize(List.of("Java", "java"));
+
+        assertThat(result).containsExactly("java");
+    }
+
+    @DisplayName("canonicalize: 글자·숫자 없이 기호로만 된 이름(.)은 버린다.")
+    @Test
+    void canonicalize_dropsSymbolOnlyName() {
+        KnownTechStacks known = new KnownTechStacks(List.of(), List.of());
+
+        List<String> result = known.canonicalize(List.of(".", "Hibernate"));
+
+        assertThat(result).containsExactly("Hibernate");
+    }
 }
