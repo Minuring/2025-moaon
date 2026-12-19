@@ -5,13 +5,16 @@ import moaon.backend.article.domain.ArticleCursor;
 import moaon.backend.article.domain.ArticleSortType;
 import moaon.backend.article.domain.Sector;
 import moaon.backend.article.domain.Topic;
-import moaon.backend.article.dto.ArticleCreateParams;
-import moaon.backend.article.dto.ArticleCreateRequest;
 import moaon.backend.article.dto.ArticleQueryCondition;
 import moaon.backend.article.dto.ArticleSearchRequest;
 import moaon.backend.global.domain.SearchKeyword;
+import moaon.backend.global.exception.custom.CustomException;
+import moaon.backend.global.exception.custom.ErrorCode;
 import moaon.backend.techStack.TechStackResolver;
+import moaon.backend.techStack.domain.TechStack;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 @Component
 @RequiredArgsConstructor
@@ -24,22 +27,18 @@ public class ArticleDtoConverter {
                 r.hasSearch() ? new SearchKeyword(r.getSearch()) : null,
                 r.hasSector() ? Sector.of(r.getSector()) : null,
                 r.hasTopics() ? r.getTopics().stream().map(Topic::of).toList() : null,
-                r.hasTechStacks() ? techStackResolver.resolve(r.getTechStacks()) : null,
+                r.hasTechStacks() ? getTechStacks(r.getTechStacks()) : null,
                 r.hasSort() ? ArticleSortType.from(r.getSort()) : ArticleSortType.CREATED_AT,
                 r.getLimit(),
                 r.hasCursor() ? new ArticleCursor(r.getCursor()) : null
         );
     }
 
-    public ArticleCreateParams convert(ArticleCreateRequest r) {
-        return new ArticleCreateParams(
-                r.projectId(),
-                r.title(),
-                r.summary(),
-                techStackResolver.resolve(r.techStacks()),
-                r.draftId(),
-                Sector.of(r.sector()),
-                r.topics().stream().map(Topic::of).toList()
-        );
+    private List<TechStack> getTechStacks(List<String> names) {
+        List<TechStack> techStacks = techStackResolver.resolve(names);
+        if (techStacks.size() != names.size()) {
+            throw new CustomException(ErrorCode.TECHSTACK_NOT_FOUND);
+        }
+        return techStacks;
     }
 }

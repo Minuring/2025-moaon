@@ -58,7 +58,10 @@ export const useArticleDraftMutation = (
     try {
       const analyzed = await analyzeDraft(draft.draftId);
       const parsedTopics = parseCsv(analyzed.topics) as AllTopicKey[];
-      const parsedTechStacks = parseCsv(analyzed.techstacks) as TechStackKey[];
+      const parsedTechStacks = [
+        ...parseCsv(analyzed.techstacks),
+        ...parseCsv(analyzed.techstackCandidates),
+      ] as TechStackKey[];
 
       setFormData((prev) => ({
         ...prev,

@@ -3,11 +3,15 @@ package moaon.backend.techStack.domain;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
+import moaon.backend.global.exception.custom.CustomException;
+import moaon.backend.global.exception.custom.ErrorCode;
 import lombok.AccessLevel;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -38,22 +42,37 @@ public class TechStackRegistration {
     @Column(nullable = false, length = MAX_RAW_NAME_LENGTH)
     private String rawName;
 
-    @Column(nullable = false)
-    private Long articleDraftId;
-
     @Column(nullable = false, length = 500)
-    private String articleDraftUrl;
+    private String articleUrl;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private TechStackRegistrationStatus status;
+
+    private String mergedInto;
 
     @CreatedDate
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     public TechStackRegistration(
-            Long techStackId, String techStackName, String rawName, Long articleDraftId, String articleDraftUrl) {
+            Long techStackId, String techStackName, String rawName, String articleUrl) {
         this.techStackId = techStackId;
         this.techStackName = techStackName;
         this.rawName = rawName.substring(0, Math.min(rawName.length(), MAX_RAW_NAME_LENGTH));
-        this.articleDraftId = articleDraftId;
-        this.articleDraftUrl = articleDraftUrl;
+        this.articleUrl = articleUrl;
+        this.status = TechStackRegistrationStatus.PENDING;
+    }
+
+    public void keep() {
+        if (status != TechStackRegistrationStatus.PENDING) {
+            throw new CustomException(ErrorCode.TECHSTACK_REGISTRATION_ALREADY_PROCESSED);
+        }
+        this.status = TechStackRegistrationStatus.KEPT;
+    }
+
+    public void mergeInto(String targetName) {
+        this.status = TechStackRegistrationStatus.MERGED;
+        this.mergedInto = targetName;
     }
 }

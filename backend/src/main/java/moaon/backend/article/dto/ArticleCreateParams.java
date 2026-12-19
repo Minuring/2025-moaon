@@ -14,13 +14,25 @@ public record ArticleCreateParams(
         Long projectId,
         String title,
         String summary,
-        List<TechStack> techStacks,
+        List<String> techStackNames,
         Long draftId,
         Sector sector,
         List<Topic> topics
 ) {
 
-    public Article createArticle(Project project, ArticleDraft draft) {
+    public static ArticleCreateParams from(ArticleCreateRequest request) {
+        return new ArticleCreateParams(
+                request.projectId(),
+                request.title(),
+                request.summary(),
+                request.techStacks(),
+                request.draftId(),
+                Sector.of(request.sector()),
+                request.topics().stream().map(Topic::of).toList()
+        );
+    }
+
+    public Article createArticle(Project project, ArticleDraft draft, List<TechStack> techStacks) {
         return new Article(
                 title,
                 summary,

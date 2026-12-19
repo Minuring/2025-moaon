@@ -8,9 +8,12 @@ import lombok.RequiredArgsConstructor;
 import moaon.backend.article.ArticleService;
 import moaon.backend.global.CountCooldownCookieManager;
 import moaon.backend.global.domain.SearchKeyword;
+import moaon.backend.global.exception.custom.CustomException;
+import moaon.backend.global.exception.custom.ErrorCode;
 import moaon.backend.project.domain.ProjectSortType;
 import moaon.backend.project.dto.*;
 import moaon.backend.techStack.TechStackResolver;
+import moaon.backend.techStack.domain.TechStack;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -80,7 +83,7 @@ public class ProjectController {
         ProjectQueryCondition projectQueryCondition = ProjectQueryCondition.builder()
                 .search(search == null ? null : new SearchKeyword(search))
                 .categories(categories == null ? List.of() : categoryResolver.resolve(categories))
-                .techStacks(techStacks == null ? List.of() : techStackResolver.resolve(techStacks))
+                .techStacks(techStacks == null ? List.of() : getTechStacks(techStacks))
                 .projectSortType(projectSortType)
                 .limit(limit)
                 .cursor(projectSortType.toCursor(cursor))
@@ -98,5 +101,13 @@ public class ProjectController {
         ProjectArticleQueryCondition condition = new ProjectArticleQueryCondition(sector, search);
         ProjectArticleResponse projectArticleResponse = articleService.getByProjectId(id, condition);
         return ResponseEntity.ok(projectArticleResponse);
+    }
+
+    private List<TechStack> getTechStacks(List<String> names) {
+        List<TechStack> techStacks = techStackResolver.resolve(names);
+        if (techStacks.size() != names.size()) {
+            throw new CustomException(ErrorCode.TECHSTACK_NOT_FOUND);
+        }
+        return techStacks;
     }
 }

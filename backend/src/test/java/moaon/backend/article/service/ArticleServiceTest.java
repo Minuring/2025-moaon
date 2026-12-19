@@ -20,6 +20,12 @@ import moaon.backend.project.domain.Project;
 import moaon.backend.project.dto.ProjectArticleQueryCondition;
 import moaon.backend.project.dto.ProjectArticleResponse;
 import moaon.backend.search.ElasticSearchService;
+import moaon.backend.techStack.TechStackAliasRepository;
+import moaon.backend.techStack.TechStackRegistrationRepository;
+import moaon.backend.techStack.TechStackRepository;
+import moaon.backend.techStack.domain.TechStack;
+import moaon.backend.techStack.domain.TechStackAlias;
+import moaon.backend.techStack.domain.TechStackRegistration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -50,6 +56,15 @@ class ArticleServiceTest {
 
     @MockitoSpyBean
     private ArticleDraftRepository articleDraftRepository;
+
+    @Autowired
+    private TechStackRepository techStackRepository;
+
+    @Autowired
+    private TechStackAliasRepository techStackAliasRepository;
+
+    @Autowired
+    private TechStackRegistrationRepository techStackRegistrationRepository;
 
     @DisplayName("주어진 조건으로 아티클들을 조회한다")
     @Test
@@ -246,5 +261,83 @@ class ArticleServiceTest {
         verify(elasticSearchService, times(2)).requestIndex(anyLong());
         verify(articleDraftRepository).delete(draft1);
         verify(articleDraftRepository).delete(draft2);
+    }
+
+    @DisplayName("DB에 없는 기술(Hibernate)로 제출하면 hibernate로 등록한다.")
+    @Test
+    void save_registersNewTechStack() {
+        // given
+        Project project = repositoryHelper.saveAnyProject();
+        Member projectAuthor = project.getAuthor();
+        ArticleDraft draft = articleDraftRepository.save(new ArticleDraft(projectAuthor, "https://blog.test/1", "제목1", "본문1"));
+
+        // when
+        articleService.save(List.of(paramsWithTechStacks(project, draft, List.of("Hibernate"))), projectAuthor);
+
+        // then
+        assertThat(techStackRepository.findByName("hibernate")).isPresent();
+    }
+
+    @DisplayName("DB에 없는 기술(Hibernate)로 제출하면 글 주소와 제출한 표기(Hibernate)를 등록 이력에 남긴다.")
+    @Test
+    void save_recordsTechStackRegistration() {
+        // given
+        Project project = repositoryHelper.saveAnyProject();
+        Member projectAuthor = project.getAuthor();
+        ArticleDraft draft = articleDraftRepository.save(new ArticleDraft(projectAuthor, "https://blog.test/1", "제목1", "본문1"));
+
+        // when
+        articleService.save(List.of(paramsWithTechStacks(project, draft, List.of("Hibernate"))), projectAuthor);
+
+        // then
+        assertThat(techStackRegistrationRepository.findAll()).extracting(
+                TechStackRegistration::getArticleUrl,
+                TechStackRegistration::getRawName
+        ).containsExactly(tuple("https://blog.test/1", "Hibernate"));
+    }
+
+    @DisplayName("DB에 없는 기술(Hibernate)로 제출하면 새로 등록한 hibernate를 아티클에 연결한다.")
+    @Test
+    void save_linksNewTechStackToArticle() {
+        // given
+        Project project = repositoryHelper.saveAnyProject();
+        Member projectAuthor = project.getAuthor();
+        ArticleDraft draft = articleDraftRepository.save(new ArticleDraft(projectAuthor, "https://blog.test/1", "제목1", "본문1"));
+
+        // when
+        articleService.save(List.of(paramsWithTechStacks(project, draft, List.of("Hibernate"))), projectAuthor);
+
+        // then
+        assertThat(techStackNamesOfArticlesIn(project)).containsExactly("hibernate");
+    }
+
+    @DisplayName("별칭으로 제출한 기술(GitHub Actions)은 대표 기술 githubaction에 연결한다.")
+    @Test
+    void save_linksAliasToTargetTechStack() {
+        // given
+        Project project = repositoryHelper.saveAnyProject();
+        Member projectAuthor = project.getAuthor();
+        repositoryHelper.save(new TechStack("githubaction"));
+        techStackAliasRepository.save(new TechStackAlias("githubactions", "githubaction"));
+        ArticleDraft draft = articleDraftRepository.save(new ArticleDraft(projectAuthor, "https://blog.test/1", "제목1", "본문1"));
+
+        // when
+        articleService.save(List.of(paramsWithTechStacks(project, draft, List.of("GitHub Actions"))), projectAuthor);
+
+        // then
+        assertThat(techStackNamesOfArticlesIn(project)).containsExactly("githubaction");
+    }
+
+    private ArticleCreateParams paramsWithTechStacks(Project project, ArticleDraft draft, List<String> techStackNames) {
+        return new ArticleCreateParams(
+                project.getId(), "제목", "요약", techStackNames, draft.getId(), Sector.BE, List.of(Topic.DATABASE));
+    }
+
+    // ElasticSearchService가 mock이라 검색 결과가 없어, 서킷 브레이커 폴백(DB 조회) 결과를 읽는다.
+    private List<String> techStackNamesOfArticlesIn(Project project) {
+        ProjectArticleResponse byProjectId = articleService.getByProjectId(project.getId(), new ProjectArticleQueryCondition());
+        return byProjectId.articles().stream()
+                .flatMap(article -> article.techStacks().stream())
+                .toList();
     }
 }

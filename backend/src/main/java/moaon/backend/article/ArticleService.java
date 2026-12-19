@@ -23,12 +23,16 @@ import moaon.backend.project.dto.ProjectArticleQueryCondition;
 import moaon.backend.project.dto.ProjectArticleResponse;
 import moaon.backend.project.repository.ProjectRepository;
 import moaon.backend.search.ElasticSearchService;
+import moaon.backend.techStack.TechStackResolver;
+import moaon.backend.techStack.domain.TechStack;
+import moaon.backend.techStack.domain.TechStackClassification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -42,6 +46,7 @@ public class ArticleService {
     private final ArticleDraftRepository articleDraftRepository;
     private final ProjectRepository projectRepository;
     private final TransactionTemplate transactionTemplate;
+    private final TechStackResolver techStackResolver;
 
     @CircuitBreaker(name = "articleSearchCB", fallbackMethod = "getPagedArticlesFromDB")
     public ArticleListResponse getPagedArticles(ArticleQueryCondition queryCondition) {
@@ -99,7 +104,10 @@ public class ArticleService {
                 throw new CustomException(ErrorCode.UNAUTHORIZED_MEMBER);
             }
 
-            Article article = articleRepository.save(param.createArticle(project, draft));
+            TechStackClassification classification = techStackResolver.classify(param.techStackNames());
+            List<TechStack> registered = techStackResolver.register(classification.notFound(), draft.getUrl());
+            List<TechStack> techStacks = Stream.concat(classification.found().stream(), registered.stream()).toList();
+            Article article = articleRepository.save(param.createArticle(project, draft, techStacks));
             articleContentRepository.save(new ArticleContent(article, draft.getCrawledContent()));
             articleDraftRepository.delete(draft);
             elasticSearchService.requestIndex(article.getId());

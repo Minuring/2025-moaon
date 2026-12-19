@@ -11,6 +11,9 @@ import static org.mockito.Mockito.when;
 import java.util.List;
 import moaon.backend.global.exception.custom.CustomException;
 import moaon.backend.global.exception.custom.ErrorCode;
+import moaon.backend.search.ElasticSearchService;
+import moaon.backend.techStack.ArticleTechStackRepository;
+import moaon.backend.techStack.ProjectTechStackRepository;
 import moaon.backend.techStack.TechStackAliasRepository;
 import moaon.backend.techStack.TechStackRegistrationRepository;
 import moaon.backend.techStack.TechStackRepository;
@@ -28,8 +31,13 @@ class TechStackAliasServiceTest {
     private final TechStackAliasRepository techStackAliasRepository = Mockito.mock(TechStackAliasRepository.class);
     private final TechStackRegistrationRepository techStackRegistrationRepository =
             Mockito.mock(TechStackRegistrationRepository.class);
-    private final TechStackAliasService service =
-            new TechStackAliasService(techStackRepository, techStackAliasRepository, techStackRegistrationRepository);
+    private final TechStackAliasService service = new TechStackAliasService(
+            techStackRepository,
+            techStackAliasRepository,
+            techStackRegistrationRepository,
+            Mockito.mock(ArticleTechStackRepository.class),
+            Mockito.mock(ProjectTechStackRepository.class),
+            Mockito.mock(ElasticSearchService.class));
 
     @DisplayName("create: 등록 이력에 있는 기술(oauth20)을 기존 기술(OAuth2)과 같은 기술로 묶으면 매칭 키 oauth20 → oauth2 별칭을 저장한다.")
     @Test

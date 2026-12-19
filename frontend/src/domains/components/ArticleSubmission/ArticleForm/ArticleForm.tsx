@@ -53,6 +53,7 @@ function ArticleForm({
             updateFormFieldData("address", e.target.value.trim())
           }
           buttonEvent={handleMetaDataFetchButtonClick}
+          description="검증하기를 누르면 요약, 직군, 주제, 기술스택이 자동으로 채워져요. 맞는지 확인만 해주세요."
           errorMessage={errors.address}
           disabled={editingData !== undefined}
         />

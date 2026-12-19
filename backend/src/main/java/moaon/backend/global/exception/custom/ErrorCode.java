@@ -50,6 +50,8 @@ public enum ErrorCode {
     TECHSTACK_ALIAS_DUPLICATED("TECHSTACK-002", "이미 다른 기술의 별칭이거나 대표 기술 이름입니다.", HttpStatus.CONFLICT),
     TECHSTACK_ALIAS_SELF("TECHSTACK-003", "같은 기술 자신을 별칭으로 묶을 수 없습니다.", HttpStatus.BAD_REQUEST),
     TECHSTACK_ALIAS_NOT_REGISTERED("TECHSTACK-004", "등록 이력에 있는 기술만 별칭으로 묶을 수 있습니다.", HttpStatus.BAD_REQUEST),
+    TECHSTACK_REGISTRATION_NOT_FOUND("TECHSTACK-005", "기술 스택 등록 이력을 찾을 수 없습니다.", HttpStatus.NOT_FOUND),
+    TECHSTACK_REGISTRATION_ALREADY_PROCESSED("TECHSTACK-006", "이미 처리한 기술 스택 등록 이력입니다.", HttpStatus.CONFLICT),
 
     CATEGORY_NOT_FOUND("CATEGORY-001", "카테고리를 찾을 수 없습니다.", HttpStatus.NOT_FOUND),
 

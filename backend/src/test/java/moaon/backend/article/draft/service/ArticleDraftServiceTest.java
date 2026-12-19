@@ -1,17 +1,5 @@
 package moaon.backend.article.draft.service;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
-import java.net.URL;
-import java.util.List;
-import java.util.Optional;
 import moaon.backend.article.domain.Sector;
 import moaon.backend.article.domain.Topic;
 import moaon.backend.article.draft.ArticleDraft;
@@ -28,12 +16,21 @@ import moaon.backend.fixture.ServiceLayerTest;
 import moaon.backend.global.exception.custom.CustomException;
 import moaon.backend.global.exception.custom.ErrorCode;
 import moaon.backend.member.Member;
-import moaon.backend.techStack.TechStackRegistrationRepository;
-import moaon.backend.techStack.domain.TechStackRegistration;
+import moaon.backend.techStack.domain.TechStack;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import java.net.URL;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 @ServiceLayerTest
 class ArticleDraftServiceTest {
@@ -43,9 +40,6 @@ class ArticleDraftServiceTest {
 
     @Autowired
     private ArticleDraftRepository articleDraftRepository;
-
-    @Autowired
-    private TechStackRegistrationRepository techStackRegistrationRepository;
 
     @Autowired
     private RepositoryHelper repositoryHelper;
@@ -78,21 +72,44 @@ class ArticleDraftServiceTest {
         );
     }
 
-    @DisplayName("오늘 분석한 적 없는 사용자가 초안을 분석하면 분석 결과와 남은 횟수 19를 응답한다.")
+    @DisplayName("초안을 분석하면 분석 결과를 응답하고, 남은 분석 횟수가 하나 줄어든다.")
     @Test
     void analyze() {
         // given
-        Member member = repositoryHelper.save(new Member(null, "socialId", "abc@gmail.com", "name", 0));
+        Member member = repositoryHelper.save(Fixtures.anyMember());
+        int remainingCountBefore = member.getTodayRemainingTokens();
         ArticleDraft draft = articleDraftRepository.save(new ArticleDraft(member, "https://blog.test/1", "제목", "본문"));
         when(aiSummarizer.summarize("제목", "본문")).thenReturn(Optional.of(new AiSummarization(
-                "LLM이 만든 요약입니다.", Sector.BE, List.of(Topic.DATABASE), List.of("Hibernate"))));
+                "LLM이 만든 요약입니다.", Sector.BE, List.of(Topic.DATABASE), List.of())));
 
         // when
         ArticleDraftAnalyzeResponse response = articleDraftService.analyze(draft.getId(), member);
 
         // then
-        assertThat(response).isEqualTo(
-                new ArticleDraftAnalyzeResponse("LLM이 만든 요약입니다.", "be", "db", "hibernate", 19));
+        assertAll(
+                () -> assertThat(response.summary()).isEqualTo("LLM이 만든 요약입니다."),
+                () -> assertThat(response.remainingCount()).isEqualTo(remainingCountBefore - 1)
+        );
+    }
+
+    @DisplayName("분석 결과의 기술 중 DB에 있는 기술(Java)은 추천으로, 없는 기술(Hibernate)은 새 후보로 나눠 응답한다.")
+    @Test
+    void analyze_separatesRecommendedAndCandidates() {
+        // given
+        Member member = repositoryHelper.save(Fixtures.anyMember());
+        repositoryHelper.save(new TechStack("java"));
+        ArticleDraft draft = articleDraftRepository.save(new ArticleDraft(member, "https://blog.test/1", "제목", "본문"));
+        when(aiSummarizer.summarize("제목", "본문")).thenReturn(Optional.of(new AiSummarization(
+                "LLM이 만든 요약입니다.", Sector.BE, List.of(Topic.DATABASE), List.of("Java", "Hibernate"))));
+
+        // when
+        ArticleDraftAnalyzeResponse response = articleDraftService.analyze(draft.getId(), member);
+
+        // then
+        assertAll(
+                () -> assertThat(response.techstacks()).isEqualTo("java"),
+                () -> assertThat(response.techstackCandidates()).isEqualTo("Hibernate")
+        );
     }
 
     @DisplayName("분석한 요약을 초안에 저장한다.")
@@ -112,33 +129,12 @@ class ArticleDraftServiceTest {
                 .isEqualTo("LLM이 만든 요약입니다.");
     }
 
-    @DisplayName("분석하다 처음 나온 기술 스택(Hibernate)을 등록하면 초안의 id와 URL을 등록 이력에 남긴다.")
+    @DisplayName("LLM 호출이 실패하면 남은 분석 횟수가 줄지 않는다.")
     @Test
-    void analyze_recordsTechStackRegistration() {
+    void analyze_llmFails_keepsRemainingCount() {
         // given
         Member member = repositoryHelper.save(Fixtures.anyMember());
-        ArticleDraft draft = articleDraftRepository.save(new ArticleDraft(member, "https://blog.test/1", "제목", "본문"));
-        when(aiSummarizer.summarize("제목", "본문")).thenReturn(Optional.of(new AiSummarization(
-                "LLM이 만든 요약입니다.", Sector.BE, List.of(Topic.DATABASE), List.of("Hibernate"))));
-
-        // when
-        articleDraftService.analyze(draft.getId(), member);
-
-        // then
-        List<TechStackRegistration> registrations = techStackRegistrationRepository.findAll();
-        assertAll(
-                () -> assertThat(registrations).extracting(TechStackRegistration::getArticleDraftId)
-                        .containsExactly(draft.getId()),
-                () -> assertThat(registrations).extracting(TechStackRegistration::getArticleDraftUrl)
-                        .containsExactly("https://blog.test/1")
-        );
-    }
-
-    @DisplayName("요약 결과가 없으면 빈 분석 결과와 차감되지 않은 남은 횟수 20을 응답한다.")
-    @Test
-    void analyze_withoutSummarization() {
-        // given
-        Member member = repositoryHelper.save(new Member(null, "socialId", "abc@gmail.com", "name", 0));
+        int remainingCountBefore = member.getTodayRemainingTokens();
         ArticleDraft draft = articleDraftRepository.save(new ArticleDraft(member, "https://blog.test/1", "제목", "본문"));
         when(aiSummarizer.summarize("제목", "본문")).thenReturn(Optional.empty());
 
@@ -146,18 +142,18 @@ class ArticleDraftServiceTest {
         ArticleDraftAnalyzeResponse response = articleDraftService.analyze(draft.getId(), member);
 
         // then
-        assertThat(response).isEqualTo(new ArticleDraftAnalyzeResponse("", "", "", "", 20));
+        assertThat(response.remainingCount()).isEqualTo(remainingCountBefore);
     }
 
-    @DisplayName("요약 결과가 없으면 앞서 분석해 저장한 결과(예전 요약)를 그대로 응답한다.")
+    @DisplayName("다시 분석할 때 LLM 호출이 실패하면, 지난번 분석 결과를 응답한다.")
     @Test
-    void analyze_withoutSummarizationAfterAnalysis() {
+    void analyze_llmFailsOnReanalysis() {
         // given
-        Member member = repositoryHelper.save(new Member(null, "socialId", "abc@gmail.com", "name", 0));
+        Member member = repositoryHelper.save(Fixtures.anyMember());
         ArticleDraft draft = articleDraftRepository.save(new ArticleDraft(member, "https://blog.test/1", "제목", "본문"));
         when(aiSummarizer.summarize("제목", "본문"))
                 .thenReturn(Optional.of(new AiSummarization(
-                        "예전 요약", Sector.BE, List.of(Topic.DATABASE), List.of("Hibernate"))))
+                        "지난번 요약", Sector.BE, List.of(Topic.DATABASE), List.of())))
                 .thenReturn(Optional.empty());
         articleDraftService.analyze(draft.getId(), member);
 
@@ -165,21 +161,39 @@ class ArticleDraftServiceTest {
         ArticleDraftAnalyzeResponse response = articleDraftService.analyze(draft.getId(), member);
 
         // then
-        assertThat(response).isEqualTo(new ArticleDraftAnalyzeResponse("예전 요약", "be", "db", "hibernate", 19));
+        assertThat(response.summary()).isEqualTo("지난번 요약");
     }
 
-    @DisplayName("오늘 이미 20번 분석한 사용자는 LLM을 호출하지 않고 빈 분석 결과와 남은 횟수 0을 응답한다.")
+    @DisplayName("다시 분석할 때 LLM 호출이 실패하면, 새 후보는 빈 값으로 응답한다.")
     @Test
-    void analyze_crawlCountOvered() {
+    void analyze_llmFailsOnReanalysis_candidatesEmpty() {
         // given
-        Member member = repositoryHelper.save(new Member(null, "socialId", "abc@gmail.com", "name", 20));
+        Member member = repositoryHelper.save(Fixtures.anyMember());
         ArticleDraft draft = articleDraftRepository.save(new ArticleDraft(member, "https://blog.test/1", "제목", "본문"));
+        when(aiSummarizer.summarize("제목", "본문"))
+                .thenReturn(Optional.of(new AiSummarization(
+                        "지난번 요약", Sector.BE, List.of(Topic.DATABASE), List.of("Hibernate"))))
+                .thenReturn(Optional.empty());
+        articleDraftService.analyze(draft.getId(), member);
 
         // when
         ArticleDraftAnalyzeResponse response = articleDraftService.analyze(draft.getId(), member);
 
         // then
-        assertThat(response).isEqualTo(new ArticleDraftAnalyzeResponse("", "", "", "", 0));
+        assertThat(response.techstackCandidates()).isEmpty();
+    }
+
+    @DisplayName("남은 분석 횟수가 없으면 LLM을 호출하지 않는다.")
+    @Test
+    void analyze_noRemainingCount_doesNotCallLlm() {
+        // given
+        Member member = repositoryHelper.save(memberWithNoRemainingCount());
+        ArticleDraft draft = articleDraftRepository.save(new ArticleDraft(member, "https://blog.test/1", "제목", "본문"));
+
+        // when
+        articleDraftService.analyze(draft.getId(), member);
+
+        // then
         verify(aiSummarizer, never()).summarize(any(), any());
     }
 
@@ -210,5 +224,10 @@ class ArticleDraftServiceTest {
                 .isInstanceOf(CustomException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.ARTICLE_DRAFT_NOT_FOUND);
+    }
+
+    private Member memberWithNoRemainingCount() {
+        int dailyAnalysisLimit = 20;
+        return new Member(null, "socialId", "abc@gmail.com", "name", dailyAnalysisLimit);
     }
 }

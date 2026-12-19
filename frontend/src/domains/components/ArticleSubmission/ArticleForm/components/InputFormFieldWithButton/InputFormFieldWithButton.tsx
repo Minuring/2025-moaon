@@ -6,6 +6,7 @@ interface InputFormFieldWithButtonProps extends ComponentProps<"input"> {
   title: string;
   name: string;
   buttonEvent: () => void;
+  description?: string;
   errorMessage?: string;
 }
 
@@ -18,6 +19,7 @@ function InputFormFieldWithButton({
   required = true,
   placeholder,
   buttonEvent,
+  description,
   errorMessage,
   disabled,
 }: InputFormFieldWithButtonProps) {
@@ -45,6 +47,9 @@ function InputFormFieldWithButton({
             검증하기
           </FormField.Button>
         </S.InputFormFieldWithButtonWrapper>
+        {description && !disabled && (
+          <S.Description>{description}</S.Description>
+        )}
         <FormField.ErrorBox>
           {errorMessage && <FormField.Error>{errorMessage}</FormField.Error>}
         </FormField.ErrorBox>

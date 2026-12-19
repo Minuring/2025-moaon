@@ -38,7 +38,7 @@ class TechStackAliasApiControllerTest extends BaseApiTest {
         techStackRepository.save(new TechStack("oauth2"));
         TechStack registered = techStackRepository.save(new TechStack("oauth20"));
         techStackRegistrationRepository.save(new TechStackRegistration(
-                registered.getId(), "oauth20", "OAuth 2.0", 10L, "https://blog.test/1"));
+                registered.getId(), "oauth20", "OAuth 2.0", "https://blog.test/1"));
 
         // when
         RestAssured.given().log().all()

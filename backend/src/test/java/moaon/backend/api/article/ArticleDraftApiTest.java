@@ -28,6 +28,7 @@ import moaon.backend.fixture.Fixtures;
 import moaon.backend.fixture.RepositoryHelper;
 import moaon.backend.member.Member;
 import moaon.backend.member.service.JwtTokenService;
+import moaon.backend.techStack.domain.TechStack;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -87,8 +88,9 @@ class ArticleDraftApiTest extends BaseApiTest {
         String token = jwtTokenService.createToken(member.getId());
         ArticleDraft draft = articleDraftRepository.save(
                 new ArticleDraft(member, "https://example.tistory.com/1", "제목", "본문"));
+        repositoryHelper.save(new TechStack("java"));
         when(aiSummarizer.summarize("제목", "본문")).thenReturn(Optional.of(new AiSummarization(
-                "LLM이 만든 요약입니다.", Sector.BE, List.of(Topic.DATABASE), List.of("Java"))));
+                "LLM이 만든 요약입니다.", Sector.BE, List.of(Topic.DATABASE), List.of("Java", "Hibernate"))));
 
         // when
         ArticleDraftAnalyzeResponse response = RestAssured.given().log().all()
@@ -101,7 +103,7 @@ class ArticleDraftApiTest extends BaseApiTest {
 
         // then
         assertThat(response).isEqualTo(
-                new ArticleDraftAnalyzeResponse("LLM이 만든 요약입니다.", "be", "db", "java", 19));
+                new ArticleDraftAnalyzeResponse("LLM이 만든 요약입니다.", "be", "db", "java", "Hibernate", 19));
     }
 
     @DisplayName("GET /articles/drafts/quota : 오늘 남은 분석 횟수 조회 API")

@@ -2,24 +2,34 @@ package moaon.backend.techStack.dto;
 
 import java.time.LocalDateTime;
 import moaon.backend.techStack.domain.TechStackRegistration;
+import moaon.backend.techStack.domain.TechStackRegistrationStatus;
 
 public record TechStackRegistrationResponse(
+        Long id,
         LocalDateTime createdAt,
-        Long articleDraftId,
-        String articleDraftUrl,
+        String articleUrl,
         Long techStackId,
         String techStackName,
-        String rawName
+        String rawName,
+        TechStackRegistrationStatus status,
+        String mergedInto,
+        long articleCount,
+        long projectCount
 ) {
 
-    public static TechStackRegistrationResponse from(TechStackRegistration registration) {
+    public static TechStackRegistrationResponse of(
+            TechStackRegistration registration, long articleCount, long projectCount) {
         return new TechStackRegistrationResponse(
+                registration.getId(),
                 registration.getCreatedAt(),
-                registration.getArticleDraftId(),
-                registration.getArticleDraftUrl(),
+                registration.getArticleUrl(),
                 registration.getTechStackId(),
                 registration.getTechStackName(),
-                registration.getRawName()
+                registration.getRawName(),
+                registration.getStatus(),
+                registration.getMergedInto(),
+                articleCount,
+                projectCount
         );
     }
 }

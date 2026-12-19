@@ -8,6 +8,7 @@ export interface ArticleDraftAnalyzeResponse {
   sector: string;
   topics: string;
   techstacks: string;
+  techstackCandidates: string;
   remainingCount: number;
 }
 

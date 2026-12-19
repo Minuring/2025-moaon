@@ -40,7 +40,7 @@ public class ArticleController {
             @RequestBody @Valid List<ArticleCreateRequest> requests
     ) {
         Member member = memberService.getUserByToken(token);
-        List<ArticleCreateParams> params = requests.stream().map(articleDtoConverter::convert).toList();
+        List<ArticleCreateParams> params = requests.stream().map(ArticleCreateParams::from).toList();
         articleService.save(params, member);
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }

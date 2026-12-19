@@ -6,13 +6,17 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.restassured.RestAssured;
 import java.util.List;
 import moaon.backend.api.BaseApiTest;
+import moaon.backend.fixture.DatabaseCleanupExtension;
 import moaon.backend.techStack.TechStackRegistrationRepository;
 import moaon.backend.techStack.domain.TechStackRegistration;
+import moaon.backend.techStack.domain.TechStackRegistrationStatus;
 import moaon.backend.techStack.dto.TechStackRegistrationResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 
+@ExtendWith(DatabaseCleanupExtension.class)
 class TechStackRegistrationApiControllerTest extends BaseApiTest {
 
     @Autowired
@@ -22,8 +26,8 @@ class TechStackRegistrationApiControllerTest extends BaseApiTest {
     @Test
     void list() {
         // given
-        techStackRegistrationRepository.save(new TechStackRegistration(1L, "hibernate", "Hibernate", 10L, "https://blog.test/1"));
-        techStackRegistrationRepository.save(new TechStackRegistration(2L, "querydsl", "QueryDSL", 11L, "https://blog.test/2"));
+        techStackRegistrationRepository.save(new TechStackRegistration(1L, "hibernate", "Hibernate", "https://blog.test/1"));
+        techStackRegistrationRepository.save(new TechStackRegistration(2L, "querydsl", "QueryDSL", "https://blog.test/2"));
 
         // when
         List<TechStackRegistrationResponse> responses = RestAssured.given().log().all()
@@ -36,11 +40,30 @@ class TechStackRegistrationApiControllerTest extends BaseApiTest {
         assertAll(
                 () -> assertThat(responses).extracting(TechStackRegistrationResponse::techStackName)
                         .containsExactly("querydsl", "hibernate"),
-                () -> assertThat(responses.get(0).articleDraftId()).isEqualTo(11L),
                 () -> assertThat(responses.get(0).techStackId()).isEqualTo(2L),
                 () -> assertThat(responses.get(0).rawName()).isEqualTo("QueryDSL"),
-                () -> assertThat(responses.get(0).articleDraftUrl()).isEqualTo("https://blog.test/2"),
+                () -> assertThat(responses.get(0).articleUrl()).isEqualTo("https://blog.test/2"),
                 () -> assertThat(responses.get(0).createdAt()).isNotNull()
         );
+    }
+
+    @DisplayName("POST /admin/api/tech-stacks/registrations/{id}/keep: 등록 이력을 유지 상태로 바꾼다")
+    @Test
+    void keep() {
+        // given
+        TechStackRegistration registration = techStackRegistrationRepository.save(
+                new TechStackRegistration(1L, "hibernate", "Hibernate", "https://blog.test/1"));
+
+        // when
+        RestAssured.given().log().all()
+                .when().post("/admin/api/tech-stacks/registrations/{id}/keep", registration.getId())
+                .then().log().all()
+                .statusCode(204);
+
+        // then
+        assertThat(techStackRegistrationRepository.findById(registration.getId()))
+                .get()
+                .extracting(TechStackRegistration::getStatus)
+                .isEqualTo(TechStackRegistrationStatus.KEPT);
     }
 }

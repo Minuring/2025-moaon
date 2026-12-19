@@ -9,4 +9,6 @@ public interface TechStackRegistrationRepository extends JpaRepository<TechStack
     List<TechStackRegistration> findAllByOrderByIdDesc();
 
     boolean existsByTechStackName(String techStackName);
+
+    List<TechStackRegistration> findAllByTechStackName(String techStackName);
 }

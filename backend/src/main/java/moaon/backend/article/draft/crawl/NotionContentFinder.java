@@ -59,14 +59,14 @@ public class NotionContentFinder extends ContentFinder {
     );
 
     private final long connectionTimeoutMillis;
-    private final long readTimeoutMillis;
+    private final long requestTimeoutMillis;
     private final String notionUserId;
     private final String tokenV2;
 
-    public NotionContentFinder(long connectionTimeoutMillis, long readTimeoutMillis, String notionUserId,
+    public NotionContentFinder(long connectionTimeoutMillis, long requestTimeoutMillis, String notionUserId,
                                String tokenV2) {
         this.connectionTimeoutMillis = connectionTimeoutMillis;
-        this.readTimeoutMillis = readTimeoutMillis;
+        this.requestTimeoutMillis = requestTimeoutMillis;
         this.notionUserId = notionUserId;
         this.tokenV2 = tokenV2;
     }
@@ -81,7 +81,7 @@ public class NotionContentFinder extends ContentFinder {
     public FinderCrawlResult crawl(URL link) {
         String pageId = extractPageId(link);
         ObjectNode blocks = readPageBlocks(requestPage(pageId));
-        addMissingBlocks(blocks, pageId, this::requestBlocks, Duration.ofMillis(readTimeoutMillis));
+        addMissingBlocks(blocks, pageId, this::requestBlocks, Duration.ofMillis(requestTimeoutMillis));
         return extract(blocks, pageId);
     }
 
@@ -318,7 +318,7 @@ public class NotionContentFinder extends ContentFinder {
         만약 여기서 200 OK 가 나오지 않는다면, 애초에 요청이 잘못 됐다는 뜻이다.
          */
         HttpRequest request = HttpRequest.newBuilder(URI.create(apiUrl))
-                .timeout(Duration.ofMillis(readTimeoutMillis))
+                .timeout(Duration.ofMillis(requestTimeoutMillis))
                 .POST(HttpRequest.BodyPublishers.ofString(payload))
                 .header("Content-Type", "application/json")
                 .header("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)")

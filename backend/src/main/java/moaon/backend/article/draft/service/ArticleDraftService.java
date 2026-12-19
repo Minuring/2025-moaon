@@ -1,8 +1,5 @@
 package moaon.backend.article.draft.service;
 
-import java.net.URL;
-import java.util.List;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import moaon.backend.article.draft.ArticleDraft;
@@ -17,8 +14,11 @@ import moaon.backend.global.exception.custom.ErrorCode;
 import moaon.backend.global.util.Parsers;
 import moaon.backend.member.Member;
 import moaon.backend.techStack.TechStackResolver;
-import moaon.backend.techStack.domain.TechStack;
+import moaon.backend.techStack.domain.TechStackClassification;
 import org.springframework.stereotype.Service;
+
+import java.net.URL;
+import java.util.Optional;
 
 /*
 크롤링과 LLM 호출은 수십 초가 걸릴 수 있어, 그동안 DB 연결을 잡지 않도록 이 클래스에는 @Transactional 을 붙이지 않는다.
@@ -43,10 +43,13 @@ public class ArticleDraftService {
 
     public ArticleDraftAnalyzeResponse analyze(Long draftId, Member member) {
         ArticleDraft draft = getOwnedDraft(draftId, member);
-        ArticleDraft analyzedDraft = summarize(draft, member)
-                .map(summarization -> saveAnalysis(draft, summarization))
-                .orElseGet(() -> getOwnedDraft(draftId, member));
-        return ArticleDraftAnalyzeResponse.from(analyzedDraft);
+        return summarize(draft, member)
+                .map(summarization -> {
+                    TechStackClassification classification = techStackResolver.classify(summarization.techStacks());
+                    ArticleDraft analyzedDraft = articleDraftRepository.saveAnalysis(draft.getId(), summarization, classification.found());
+                    return ArticleDraftAnalyzeResponse.of(analyzedDraft, classification.notFound());
+                })
+                .orElseGet(() -> ArticleDraftAnalyzeResponse.withoutCandidates(draft));
     }
 
     private Optional<AiSummarization> summarize(ArticleDraft draft, Member member) {
@@ -55,12 +58,6 @@ public class ArticleDraftService {
             return Optional.empty();
         }
         return aiSummarizer.summarize(draft.getCrawledTitle(), draft.getCrawledContent());
-    }
-
-    private ArticleDraft saveAnalysis(ArticleDraft draft, AiSummarization summarization) {
-        List<TechStack> techStacks = techStackResolver.resolveOrRegister(
-                summarization.techStacks(), draft.getId(), draft.getUrl());
-        return articleDraftRepository.saveAnalysis(draft.getId(), summarization, techStacks);
     }
 
     private ArticleDraft getOwnedDraft(Long draftId, Member member) {

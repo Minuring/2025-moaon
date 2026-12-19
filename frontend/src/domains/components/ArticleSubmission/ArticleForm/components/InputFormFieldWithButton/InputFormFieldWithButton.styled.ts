@@ -6,6 +6,12 @@ export const InputFormFieldWithButtonWrapper = styled.div`
   gap: 0.5rem;
 `;
 
+export const Description = styled.p`
+  margin: 0;
+  font-size: 0.875rem;
+  color: #6b7280;
+`;
+
 export const InputFormFieldText = styled.p<{ isTokenZero: boolean }>`
   width: 100%;
   font-size: 0.75rem;
